@@ -5886,10 +5886,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
 (function () {
   "use strict";
   const OM = window.OM;
-  const KEY = "ourmoney.proto.v4";
+  const KEY = window.BB_KEY || "ourmoney.proto.v4";
   const OLD_KEYS = ["ourmoney.proto.v3", "ourmoney.proto.v2"];   // 이전 버전 저장소: 읽어서 옮기고 원본은 남겨 둠
   const LAB = (() => { try { return /[?&]lab=1/.test(location.search) || localStorage.getItem("om.lab") === "1"; } catch (e) { return false; } })();   // 검증 안 된 엑셀 자동 가져오기는 실험 모드에서만
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.0 (서버 연결 시험판)" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.1 (서버 연결 시험판)" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -6227,7 +6227,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     render();
   }
   window.addEventListener("storage", (e) => {
-    if (e.key !== KEY || !e.newValue) return;
+    if (window.BBCloud || e.key !== KEY || !e.newValue) return;
     DB = JSON.parse(e.newValue); refreshView();
     if (DB.lastEditor && DB.lastEditor !== me()) toast(`${nm(S.lastEditor)}님이 방금 수정했어요 · 같은 기기 탭 사이 모의 반영`);
     render();
@@ -10096,7 +10096,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   "use strict";
   const CFG = window.BB_CFG;
   const C = window.BBCloudCore, OM = window.OM;
-  const KEY = "ourmoney.proto.v4";
+  const OLD_KEY = "ourmoney.proto.v4";
+  let KEY = OLD_KEY, DIRTY = "bb.dirty";      // 로그인 뒤 계정별 키로 바뀜(같은 브라우저의 다른 계정과 섞이지 않게)
   const rawSet = Storage.prototype.setItem;
   const sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "bb.auth" } });
   const $ = (s, r) => (r || document).querySelector(s);
@@ -10204,7 +10205,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   let lastLocal = null;
   function onLocalSave(json) {
     lastLocal = json;
-    try { rawSet.call(localStorage, "bb.dirty", st.hh + "|" + st.me); } catch (e) {}
+    try { rawSet.call(localStorage, DIRTY, st.hh + "|" + st.me); } catch (e) {}
     clearTimeout(st.saveTimer); st.saveTimer = setTimeout(flush, 250);
   }
   async function flush() {
@@ -10216,8 +10217,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const db = JSON.parse(json);
       const { locked } = currentRows();
       const d = C.desired(OM, db, st.me, locked, ordMap());
-      const prevFull = new Map([...st.rows].filter(([, r]) => r.vis === "all" || r.owner === st.me));
-      const prevRed = new Map([...st.red].filter(([, r]) => r.owner === st.me));
+      // 앱이 마지막으로 받은 내용(base)과 비교해 '내가 바꾼 행'만 올림 → 그사이 상대가 바꾼 행(상대 홈 설정 등)을 옛 내용으로 덮지 않음
+      const prevFull = st.baseFull, prevRed = st.baseRed;
       const f = C.diff(prevFull, d.full), rd = C.diff(prevRed, d.red);
       // 0) 전체 공개였다가 좁힌 행: 먼저 지워서 상대 기기에도 '사라짐'이 바로 전달되게(상대는 새 행을 못 보므로)
       const narrowed = f.up.filter((r) => { const p = prevFull.get(RID(r.coll, r.rkey)); return p && p.vis === "all" && r.vis !== "all"; });
@@ -10238,7 +10239,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       for (const r of f.del) st.rows.delete(RID(r.coll, r.rkey));
       for (const r of rd.up) st.red.set(RID(r.coll, r.rkey), { coll: r.coll, rkey: r.rkey, ord: r.ord, data: r.data, json: r.json, owner: st.me });
       for (const r of rd.del) st.red.delete(RID(r.coll, r.rkey));
-      if (json === lastLocal) { lastLocal = null; try { localStorage.removeItem("bb.dirty"); } catch (e) {} }
+      st.baseFull = d.full; st.baseRed = d.red;
+      if (json === lastLocal) { lastLocal = null; try { localStorage.removeItem(DIRTY); } catch (e) {} }
       setStatus("ok"); st.fails = 0;
     } catch (err) {
       console.warn("[쀼계부] 저장 실패", err); st.fails = (st.fails || 0) + 1; setStatus("fail");
@@ -10273,7 +10275,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (lastLocal || st.busy) { st.remoteTimer = setTimeout(applyRemote, 800); return; }      // 내 저장이 끝난 뒤 반영
     if (document.querySelector(".sheet-bg") || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { st.remoteTimer = setTimeout(applyRemote, 1500); return; }   // 입력 중이면 기다림
     const { rows } = currentRows();
-    rawSet.call(localStorage, KEY, JSON.stringify(C.assemble(rows)));
+    rawSet.call(localStorage, KEY, JSON.stringify(C.assemble(rows))); setBase();
     if (typeof window.__omReload === "function") window.__omReload();
   }
   async function resync() {           // 다시 연결·앱으로 돌아왔을 때 전체 다시 읽기
@@ -10300,7 +10302,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   }
   document.addEventListener("click", async (e) => {
     const b = e.target.closest && e.target.closest("[data-bb]"); if (!b) return;
-    if (b.dataset.bb === "logout") { if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "한 번 더 누르면 로그아웃해요"; return; } await flush(); await sb.auth.signOut(); try { localStorage.removeItem(KEY); localStorage.removeItem("bb.dirty"); sessionStorage.removeItem("om.me"); } catch (x) {} location.reload(); }
+    if (b.dataset.bb === "logout") { if (!b.dataset.arm) { b.dataset.arm = "1"; b.textContent = "한 번 더 누르면 로그아웃해요"; return; } await flush(); await sb.auth.signOut(); try { localStorage.removeItem(KEY); localStorage.removeItem(DIRTY); sessionStorage.removeItem("om.me"); } catch (x) {} location.reload(); }
     if (b.dataset.bb === "copy") { try { await navigator.clipboard.writeText(st.info.invite); b.textContent = "복사했어요"; } catch (x) { b.textContent = st.info.invite; } }
   });
 
@@ -10314,18 +10316,20 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   }
   async function start() {
     st.hh = st.info.household_id; st.me = st.info.slot;
+    KEY = "bb.db." + st.user.id; DIRTY = "bb.dirty." + st.user.id; window.BB_KEY = KEY;
+    try { const old = localStorage.getItem(OLD_KEY); if (old != null) { if (localStorage.getItem("bb.dirty") === st.hh + "|" + st.me && !localStorage.getItem(KEY)) { rawSet.call(localStorage, KEY, old); rawSet.call(localStorage, DIRTY, st.hh + "|" + st.me); } localStorage.removeItem(OLD_KEY); localStorage.removeItem("bb.dirty"); } } catch (e) {}   // v0.9.0 공용 키에서 옮김
     page(`<p class="muted">가계부를 불러오는 중…</p>`);
     const [a, b] = await Promise.all([fetchAll("bb_rows"), fetchAll("bb_redacted")]);
     st.rows = new Map(a.map((r) => [RID(r.coll, r.rkey), fromServer(r)]));
     st.red = new Map(b.map((r) => [RID(r.coll, r.rkey), { coll: r.coll, rkey: r.rkey, ord: r.ord, data: r.data, json: JSON.stringify(r.data), owner: r.owner_slot }]));
     // 이 기기에서 저장 못 한 변경이 있으면 그것부터(같은 가구·같은 사람일 때만)
-    let local = null; try { if (localStorage.getItem("bb.dirty") === st.hh + "|" + st.me) local = localStorage.getItem(KEY); } catch (e) {}
+    let local = null; try { if (localStorage.getItem(DIRTY) === st.hh + "|" + st.me) local = localStorage.getItem(KEY); } catch (e) {}
     let db;
     if (local) db = JSON.parse(local);
     else if (st.rows.size) db = C.assemble(currentRows().rows);
     else { db = emptyDB(); if (st.pendingName) db.profile[st.me].name = st.pendingName; if (st.info.partner && st.info.partner.name) db.profile[st.me === "A" ? "B" : "A"].name = st.info.partner.name; }
     if (st.rows.size && st.pendingName && db.profile && db.profile[st.me] && !db.profile[st.me].name) db.profile[st.me].name = st.pendingName;
-    rawSet.call(localStorage, KEY, JSON.stringify(db));
+    rawSet.call(localStorage, KEY, JSON.stringify(db)); setBase();
     rawSet.call(sessionStorage, "om.me", st.me);
     // 앱 저장 가로채기
     Storage.prototype.setItem = function (k, v) {
@@ -10333,6 +10337,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       rawSet.call(this, k, v);
       if (this === localStorage && k === KEY && st.started) onLocalSave(v);
     };
+    // 같은 브라우저의 다른 탭에서 다른 계정으로 로그인·로그아웃하면 이 탭도 새로 시작(다른 사람 이름으로 저장되는 것 방지)
+    sb.auth.onAuthStateChange((ev, sess) => { const id = sess && sess.user && sess.user.id; if (ev === "SIGNED_OUT" || (id && id !== st.user.id)) { st.started = false; location.reload(); } });
+    window.addEventListener("storage", (e) => { if (e.key === "bb.auth") { let id = null; try { id = JSON.parse(e.newValue || "null").user.id; } catch (x) {} if (id !== st.user.id) { st.started = false; location.reload(); } } });
     // 실시간
     sb.channel("hh-" + st.hh)
       .on("postgres_changes", { event: "*", schema: "public", table: "bb_rows", filter: "household_id=eq." + st.hh }, (p) => onRemote("bb_rows", p))
@@ -10348,6 +10355,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const dot = document.createElement("div"); dot.id = "bbsync"; document.body.appendChild(dot);
     st.started = true; setStatus("ok");
     if (local || !st.rows.size) onLocalSave(localStorage.getItem(KEY));    // 새 가구 기본값·밀린 변경 올리기
+  }
+  function setBase() {
+    st.baseFull = new Map([...st.rows].filter(([, r]) => r.vis === "all" || r.owner === st.me));
+    st.baseRed = new Map([...st.red].filter(([, r]) => r.owner === st.me));
   }
   async function refreshInfo() { try { const r = await sb.rpc("bb_me"); if (!r.error && r.data) st.info = r.data; } catch (e) {} }
 
