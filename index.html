@@ -1432,6 +1432,25 @@ html[data-motion="min"] .scard .sbar i{animation:none}
 .gnh{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .f .gnta{display:block;min-height:120px;max-height:50vh;resize:none;line-height:1.5;font-size:16px;padding:12px}
 .gnmeta{margin:6px 2px 0;font-size:calc(11px * var(--ts));color:var(--sub)}
+
+/* v0.9.10 예산 일괄 입력·고정비 분리 */
+.seg.seg3{grid-template-columns:repeat(3,1fr)}
+.budsum .bsn{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px}.budsum .bsn small{color:var(--sub);font-size:calc(12px * var(--ts))}.budsum .bsn b{font-size:calc(22px * var(--ts));font-variant-numeric:tabular-nums}
+.budsum > .row{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:calc(12px * var(--ts))}
+.bwait{margin-top:6px;font-size:calc(11.5px * var(--ts))}
+.bar.warn i{background:var(--warn)}
+.bleft{text-align:right;color:var(--sub);font-size:calc(11px * var(--ts));margin-top:3px}.bleft.warn{color:var(--warn)}
+.bper{display:block;font-size:calc(11px * var(--ts));margin-top:2px}
+.budsw{display:flex;align-items:center;gap:10px;font-size:calc(13px * var(--ts))}.budsw small{display:block;color:var(--sub);font-size:calc(11px * var(--ts));margin-top:2px}
+.budhint{font-size:calc(11.5px * var(--ts));margin:6px 0 4px;line-height:1.45}
+.bgr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.bgr label{font-size:calc(13px * var(--ts));overflow-wrap:anywhere}
+.bgr input{width:100%;min-height:42px;text-align:right;font:inherit;font-size:max(16px,calc(14px * var(--ts)));font-variant-numeric:tabular-nums;border:1px solid #E1E5EA;border-radius:10px;padding:6px 10px;background:#fff;color:var(--ink)}
+.bgr input:focus{outline:2px solid var(--rose);outline-offset:-1px}.bgr input::placeholder{color:var(--sub);opacity:.75}
+.budfoot{position:sticky;bottom:-18px;background:#fff;margin:0 -14px -18px;padding:10px 14px 18px;border-top:1px solid var(--line)}
+.budfoot #err{font-size:12.5px}.budfoot #err:empty{display:none}
+.budtot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:calc(13px * var(--ts))}.budtot small{color:var(--sub)}.budtot b{font-size:calc(18px * var(--ts));font-variant-numeric:tabular-nums}
+.fxr{border-bottom:1px solid var(--line)}.fxr .list-item{border-bottom:0}.link.fxm{display:block;color:var(--rose);padding:0 0 9px;text-align:left}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2271,18 +2290,42 @@ html[data-motion="min"] .scard .sbar i{animation:none}
 
   // ------------------------------------------------------------ 예산·고정비 (시작월~종료월 재사용)
   const activeIn = (x, month) => validMonth(x.start) && x.start <= month && (!x.end || month <= x.end);
-  function budgetsFor(state, month) {
+  // v0.9.10 예산 = 분류별 월 지출 한도. own 없음=전체(예전 예산 그대로), "공동"=공동 지출만, "A"/"B"=그 사람 개인 지출만(본인만 봄)
+  //  off:true = 그 달부터 '미설정'(금액 0원 예산과 다름). 지난달 기록은 고치지 않고 새 시작 월 기록으로만 바꿈
+  const ownOf = (b) => b.own || "";
+  function budgetRecs(state, month, own) {       // 분류 → 그 달에 적용되는 기록(미설정 표시 포함)
     const by = {};
     for (const b of state.budgets || []) {
+      if (ownOf(b) !== (own || "")) continue;
       if (!b.start) { if (!by[b.cat]) by[b.cat] = b; continue; }        // 시작월 없는 예전 데이터는 계속 적용
       if (!activeIn(b, month)) continue;
-      if (!by[b.cat] || !by[b.cat].start || b.start > by[b.cat].start) by[b.cat] = b;   // 같은 분류는 가장 최근 시작월
+      const p = by[b.cat]; if (!p || !p.start || b.start > p.start || (b.only && b.start === p.start)) by[b.cat] = b;   // 같은 분류는 가장 최근 시작월('이 달만'은 같은 달 기록보다 먼저)
     }
-    return Object.values(by);
+    return by;
+  }
+  function budgetsFor(state, month, own) { return Object.values(budgetRecs(state, month, own)).filter((b) => !b.off); }
+  // 이 달 뒤에 따로 정해 둔 기록(이후 적용으로 바꿔도 그대로 두는 것)
+  function budgetLater(state, month, own) { return (state.budgets || []).filter((b) => ownOf(b) === (own || "") && validMonth(b.start) && b.start > month); }
+  // 여러 분류를 한 번에: values = { 분류: 금액(0 가능) 또는 null(미설정) }, mode "only"=이 달만, "on"=이 달부터 계속
+  function applyBudgets(state, { month, mode, own, values, id }) {
+    const o = own || ""; let list = (state.budgets || []).slice(); const changed = [];
+    const eff = (cat) => budgetRecs({ budgets: list }, month, o)[cat];
+    const amt = (r) => (r && !r.off ? r.amount : null);
+    for (const cat of Object.keys(values)) {
+      const v = values[cat] == null ? null : values[cat]; const cur = eff(cat);
+      if (amt(cur) === v && !(mode === "on" && cur && cur.start && cur.end === month)) continue;     // 그대로(단 '이 달만'이던 금액을 이후에도 쓰면 새로 남김)
+      const here = (b) => ownOf(b) === o && b.cat === cat && b.start === month;
+      list = list.filter((b) => !(here(b) && (mode === "on" || b.only)));      // '이 달만'은 원래 기록을 그대로 두고 그 달에만 덧씌움
+      const base = { id: id(), cat, ...(o ? { own: o } : {}), start: month, ...(mode === "only" ? { end: month, only: true } : { end: "" }) };
+      if (v != null) list.push({ ...base, amount: v });
+      else if (amt(eff(cat)) != null) list.push({ ...base, amount: null, off: true });
+      changed.push(cat);
+    }
+    return { budgets: list, changed };
   }
   function budgetError(b) {
     if (!String(b.cat || "").trim()) return "분류 확인";
-    if (!isWon(b.amount)) return "금액 확인";
+    if (!b.off && !isWon(b.amount, true)) return "금액 확인";
     if (b.start && !validMonth(b.start)) return "시작월 확인";
     if (b.end && (!validMonth(b.end) || (b.start && b.end < b.start))) return "종료월 확인";
     return "";
@@ -2305,6 +2348,30 @@ html[data-motion="min"] .scard .sbar i{animation:none}
       return { f, date: `${month}-${String(Math.min(f.day, last)).padStart(2, "0")}`, recorded: !!tx, tx, noMeans: !f.means };
     });
   }
+  // v0.9.10 중복 집계 방지: 아직 기록 안 된 고정비와 같은 지출로 보이는 기존 거래 찾기(자동으로 합치지 않고 화면에서 연결을 물어봄)
+  //  결제일 앞뒤 10일 안, 같은 유형이고 (금액이 같고 분류나 가게가 같음) 또는 가게가 같음. 거래 하나는 고정비 하나에만
+  function sameShop(state, a, b) { const x = merchantKey(state, a || ""), y = merchantKey(state, b || ""); return x.length >= 2 && y.length >= 2 && (x.includes(y) || y.includes(x)); }
+  function fixedScore(state, f, date, t) {
+    if (t.redacted || t.type !== (f.type || "소비") || !validDate(t.date) || txError(t)) return null;
+    if (t.wallet !== f.wallet && !(t.scope === "공동" && f.scope === "공동")) return null;
+    const days = Math.abs(Date.parse(t.date) - Date.parse(date)) / 864e5; if (days > 10) return null;
+    const amt = t.amount === f.amount, shop = sameShop(state, f.name, t.merchant), cat = !!f.cat && t.category === f.cat;
+    if (!shop && !(amt && cat)) return null;
+    return (amt ? 0 : 100) + (shop ? 0 : 50) + days;
+  }
+  function fixedList(state, month) {
+    const list = fixedFor(state, month), pairs = [];
+    list.forEach((x, i) => { if (!x.recorded) for (const t of state.tx || []) { if (t.fixedId) continue; const s = fixedScore(state, x.f, x.date, t); if (s != null) pairs.push([s, i, t]); } });
+    pairs.sort((a, b) => a[0] - b[0]); const used = new Set();
+    for (const [, i, t] of pairs) if (!list[i].match && !used.has(t.id)) { list[i].match = t; used.add(t.id); }
+    return list;
+  }
+  // 새로 적는 거래가 이미 기록된 고정비와 같은 지출인지(저장 전 한 번 확인)
+  function fixedDup(state, rec) {
+    if (rec.fixedId || !validDate(rec.date)) return null;
+    for (const x of fixedFor(state, ym(rec.date))) if (x.recorded && x.tx.id !== rec.id && x.f.amount === rec.amount && fixedScore(state, x.f, x.tx.date, rec) != null) return x;
+    return null;
+  }
   // QA-1221 F01: 고정비에 정한 결제수단(통장·카드·간편결제)을 거래에 그대로 → 통장 잔액·카드 청구에 반영
   //  F02: 결제일이 아직 안 온 회차는 opt.today가 있으면 만들지 않음(예정은 소비에 넣지 않음). opt.early: 미리 낸 회차는 오늘 날짜로 기록
   function fixedMeans(state, f) {
@@ -2316,7 +2383,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
   }
   function fixedToTx(state, month, opt) {     // 아직 기록 안 된 고정비만 거래로 (여러 번 눌러도 중복 없음)
     const today = opt && opt.today;
-    return fixedFor(state, month).filter((x) => !x.recorded && (!today || x.date <= today || (opt.early && opt.early === x.f.id))).map(({ f, date }) => ({
+    return (opt && opt.skipMatch ? fixedList(state, month) : fixedFor(state, month)).filter((x) => !x.recorded && !x.match && (!today || x.date <= today || (opt.early && opt.early === x.f.id))).map(({ f, date }) => ({
       date: today && date > today ? today : date, type: f.type || "소비", wallet: f.wallet, scope: f.scope, category: f.cat || null, amount: f.amount, merchant: f.name, memo: "고정비", fixedId: f.id, fixedMonth: month, ...fixedMeans(state, f) }));
   }
 
@@ -2596,6 +2663,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
       if (p.owner !== other || vis === "all") v.plans.push(p);
       else if (vis === "amount") v.plans.push({ id: p.id, kind: "비공개", title: "", amount: p.amount, type: p.type, wallet: p.wallet, owner: p.owner, start: p.start, repeat: p.repeat, until: p.until, lastDay: p.lastDay, skips: p.skips, vis: "amount", redacted: true });
     }
+    if (st.budgets) v.budgets = st.budgets.filter((b) => b.own !== other);      // v0.9.10 개인 예산은 본인만
     v.privacy = { viewer, mine, note: "내가 볼 수 있는 기록 기준이에요. 상대방이 '나만 보기'로 둔 자산·거래는 들어가지 않아요." };
     return v;
   }
@@ -2660,6 +2728,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     }
     for (const p of dbP) if (!seenP.has(p.id) && p.owner === other) { newP.push(p); if ((p.vis || "all") !== "private") rejected.push("상대방 개인 일정은 삭제할 수 없어요"); }
     out.plans = newP;
+    if (view.budgets) out.budgets = [...view.budgets.filter((b) => b.own !== other), ...(db.budgets || []).filter((b) => b.own === other)];
     delete out.privacy;
     return { db: out, rejected };
   }
@@ -2841,7 +2910,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     txError, netSpend, bankDelta, settingFor, settingError, settingsCheck, targets, doneError,
     summarizeMonth, GOAL_STEPS, goalMilestones, assetError, setLiveVal, assetVal, goalFund, fundMode, allocInfo, linkUse, goalCalcAt, changeDates, assetSnapshot, copyPrevAssets, prevMonth, nextMonth, housingInputError, housingCrossCheck, housingCalc, acquireHome, houseAt, houseChange, HOME_STATUS, PRE_STATUS, homeStatus, isPre, allocCheck, goalInputError, goalCalc, jointGoalCalc,
     monthsBetween, merchantStats, merchantSuggest, categoryStats, categoryCompare, categoryYear, topSpends, TOP_SORTS, normMerchant, merchantKey, merchantLabel, dday, ym,
-    budgetsFor, budgetError, fixedError, fixedFor, fixedToTx, yearReport,
+    budgetsFor, budgetRecs, budgetLater, applyBudgets, fixedList, fixedDup, budgetError, fixedError, fixedFor, fixedToTx, yearReport,
     GIFT_LAW, PURPOSES, REVIEW, GIFT_NOTE, moveError, moveReview, entryWarnings, txCandidates, monthEndCheck, yearGiftReview, giftRecords, tenYear, giftDueDate, addYears, movesCSV };
   if (typeof module !== "undefined" && module.exports) module.exports = OM; else root.OM = OM;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -4169,7 +4238,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     const cur = d[own].find((x) => x.id === id);
     // QA-1221 B01: 예산·고정비·예정 일정에서 쓰는 분류도 '쓰는 중'으로 봄(그냥 지우면 예산·고정비가 없는 분류를 가리킴)
     const used = (state.tx || []).filter((t) => t.category === cur.name).length + (state.installments || []).filter((i) => i.category === cur.name).length
-      + (state.budgets || []).filter((b) => b.cat === cur.name).length + (state.fixed || []).filter((f) => f.cat === cur.name).length + (state.plans || []).filter((p) => p.category === cur.name).length;
+      + (state.budgets || []).filter((b) => b.cat === cur.name && !b.off).length + (state.fixed || []).filter((f) => f.cat === cur.name).length + (state.plans || []).filter((p) => p.category === cur.name).length;
     if (!used && !mode) return { ok: true, catDefs: { ...d, [own]: d[own].filter((x) => x.id !== id) }, used: 0 };
     if (!mode) return { ok: false, used, need: ["off", "move"], err: `이 분류를 쓴 거래가 ${used}건 있어요. 숨기거나 다른 분류로 옮겨 주세요` };
     if (mode === "off") return { ok: true, catDefs: { ...d, [own]: d[own].map((x) => (x.id === id ? { ...x, off: true, pinned: false } : x)) }, used };
@@ -4180,7 +4249,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
         tx: (state.tx || []).map((t) => (hit(t) ? { ...t, category: moveTo } : t)),
         installments: (state.installments || []).map((i) => (i.category === cur.name && (own === "shared" || i.owner === viewer) ? { ...i, category: moveTo } : i)),
         // 예산: 옮길 분류에 이미 예산이 있으면 겹치지 않게 옮기는 쪽 예산은 지움(중복 예산 방지)
-        budgets: (state.budgets || []).filter((b) => !(b.cat === cur.name && (state.budgets || []).some((x) => x.cat === moveTo))).map((b) => (b.cat === cur.name ? { ...b, cat: moveTo } : b)),
+        budgets: (state.budgets || []).filter((b) => !(b.cat === cur.name && (state.budgets || []).some((x) => x.cat === moveTo && (x.own || "") === (b.own || "")))).map((b) => (b.cat === cur.name ? { ...b, cat: moveTo } : b)),
         fixed: (state.fixed || []).map((f) => (f.cat === cur.name ? { ...f, cat: moveTo } : f)),
         plans: (state.plans || []).map((p) => (p.category === cur.name ? { ...p, category: moveTo } : p)) };
     }
@@ -4969,11 +5038,12 @@ html[data-motion="min"] .scard .sbar i{animation:none}
       ["balanceAdj", (b) => b.id, (b) => jA.has(b.assetId)],
       ["payMethods", (p) => p.id, (p) => p.owner === "공동" || (p.link && ((p.link.startsWith("acct:") && jA.has(p.link.slice(5))) || (p.link.startsWith("card:") && jC.has(p.link.slice(5)))))],
       ["fixed", (f) => f.id, (f) => f.wallet === "공동"],
+      ["budgets", (b) => b.id || J(b), (b) => b.own !== "A" && b.own !== "B"],      // v0.9.10 전체·공동 예산은 잠그고 내 개인 예산은 본인이
       ["housing", (h) => h.id, (h) => h.owner === "공동"],
       ["plans", (p) => p.id, (p) => p.owner === "공동" || p.wallet === "공동"],
     ];
   }
-  const WHOLE = ["budgets", "monthSettings", "ledgerPeriod", "ledgerHist", "done", "goals", "houseGoals", "settingsBase", "start", "features"];
+  const WHOLE = ["monthSettings", "ledgerPeriod", "ledgerHist", "done", "goals", "houseGoals", "settingsBase", "start", "features"];
   const prevMerge = OM.mergeView;
   function mergeView(db0, view, viewer, snap) {
     const db = snap || db0;      // 비교 기준: 화면이 받기 전 원본 사본
@@ -6421,7 +6491,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY || "ourmoney.proto.v4";
   const OLD_KEYS = ["ourmoney.proto.v3", "ourmoney.proto.v2"];   // 이전 버전 저장소: 읽어서 옮기고 원본은 남겨 둠
   const LAB = (() => { try { return /[?&]lab=1/.test(location.search) || localStorage.getItem("om.lab") === "1"; } catch (e) { return false; } })();   // 검증 안 된 엑셀 자동 가져오기는 실험 모드에서만
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.9 (서버 연결 시험판)" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.10 (서버 연결 시험판)" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -6819,10 +6889,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const inLedger = (t, R) => t.date >= R.from && t.date <= R.to;
   // QA-1221 B05: 배우자가 '합계만 공개'한 지출(분류 없음) — 소비 분석 카드에서 '소비 없음'으로 보이지 않게
   const sumsOnly = () => (S.txSums || []).filter((x) => x.key === (ledgerOn() ? ledgerR().key : ui.month)).reduce((a, x) => a + (x.spend || 0), 0);
-  function ledgerSum(m) {
-    if (!ledgerOn()) return OM.summarizeMonth(S, m);
-    const v = OM.summarizeMonth(S, ledgerR(m).key);       // QA-1221 B02: 공동 지출·정산도 화면의 가계부 기간(같은 기간 키)으로
-    const rs = OM.rangeStats(S, ledgerR(m), { viewer: me() });
+  function ledgerSum(m, flt) {
+    const S0 = flt ? { ...S, tx: (S.tx || []).filter(flt), txSums: [] } : S;
+    if (!ledgerOn()) return OM.summarizeMonth(S0, m);
+    const v = OM.summarizeMonth(S0, ledgerR(m).key);       // QA-1221 B02: 공동 지출·정산도 화면의 가계부 기간(같은 기간 키)으로
+    const rs = OM.rangeStats(S0, ledgerR(m), { viewer: me() });
     return { ...v, income: rs.income, spend: rs.spend, surplus: rs.income - rs.spend, rate: rs.income > 0 ? (rs.income - rs.spend) / rs.income : null, byCat: Object.fromEntries(rs.rows.filter((r) => r.cat !== "(분류 없음)").map((r) => [r.cat, r.net])), ledger: true };
   }
   function monthHead() {
@@ -6891,7 +6962,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     else if (v.settingError) issues.push([`생활비 관리 방식 확인: ${v.settingError}`, "msettings"]);
     { const st = OM.sheetAt(S, todayStr(), me(), "전체").items.filter((x) => x.source === "snap" && !x.a.redacted && (canEdit(x.a.owner) || OM.canManage(S, me(), x.a.owner, x.a))).length;
       if (st) issues.push([`월말 기록만 있는 자산 ${st}개 · 자동 계산으로 이어 받기`, "assets"]); }
-    OM.budgetsFor(S, ui.month).forEach((b) => { const u = v.byCat[b.cat] || 0; if (u > b.amount) issues.push([`${b.cat} 예산 ${won(u - b.amount)} 초과`, "budget"]); });
+    budOver().forEach((r) => issues.push([`${r.cat} ${r.title} ${won(r.used - r.amount)} 초과`, "budget"]));
     const fx = OM.fixedFor(S, ui.month).filter((x) => !x.recorded && x.date <= todayStr());
     if (fx.length) issues.push([`결제일이 지난 고정비 ${fx.length}건이 아직 기록되지 않았어요`, "fixed"]);
     const gc = OM.monthEndCheck(S, ui.month);
@@ -6945,7 +7016,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const nets = months.map((x) => { const d = x >= todayStr().slice(0, 7) ? todayStr() : monthEnd(x); const q = OM.sheetAt(S, d, me(), "전체"); return q.items.length ? q.net : null; });
     const cfg = homeCfg();
     const issues = homeIssues(v, a);
-    const bud = OM.budgetsFor(S, ui.month); const budAmt = bud.reduce((x, b) => x + b.amount, 0), budUsed = bud.reduce((x, b) => x + (v.byCat[b.cat] || 0), 0);
+    const bud = budHome(v);
     const cd = cardDue();
     const netV = shown.status === "정상" ? shown.net : shown.partialNet;
     const spq = OM.sheetAt(S, monthEnd(OM.prevMonth(nwD.slice(0, 7))), me(), "전체");
@@ -6957,7 +7028,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const kpis = `<div class="hgrid">
       ${kp('data-tab="tx"', "arrow-down-left", "이번 달 수입", won(v.income), "", "", "inc", v.income)}
       ${kp('data-act="openAna"', "arrow-up-right", "이번 달 지출", won(v.spend), "", "", "spd", v.spend)}
-      ${kp('data-tab="budget"', "wallet", "남은 예산", budAmt ? won(budAmt - budUsed) : "예산 없음", budAmt ? "" : "눌러서 만들기", budAmt ? bar(budUsed / budAmt, budUsed > budAmt ? "warn" : "rose") : "", "bud", budAmt ? budAmt - budUsed : null)}
+      ${kp('data-tab="budget"', "wallet", `남은 ${budTitle(bud)}`, bud.has ? won(bud.left) : "미설정", bud.has ? "" : "눌러서 정하기", bud.has ? bar(budRate(bud.used, bud.amt), bud.left < 0 ? "warn" : "rose") : "", "bud", bud.has ? bud.left : null)}
       ${kp('data-tab="cards"', "credit-card", "카드 결제 예정", cd.sum ? won(cd.sum) : "없음", "")}</div>`;
     const ctx = { v, a, shown, issues, months, nets, cd, bud };
     const shortHtml = cfg.on.shortcuts ? (homeBlock("shortcuts", ctx) || {}).html || "" : "";
@@ -7014,8 +7085,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       return W('data-tab="assets" data-house="1"', "building-2", "부동산", h.length ? `<span class="n">${h[0].c.status === "정상" ? won(h[0].c.net) : esc(h[0].c.status)}</span><span class="s">${esc(h[0].x.name)}${h.length > 1 ? ` 외 ${h.length - 1}` : ""} · 순부동산</span>` : `<span class="s">집을 등록해 보세요</span>`); }
     if (k === "w_means") { const ac = OM.latestAssets(S).filter((x) => !x.redacted && x.kind === "자산" && ACCT_CATS.includes(x.category)).length; const cc = (S.cards || []).filter((x) => !x.redacted).length;
       return W('data-tab="pays"', "wallet-cards", "계좌·카드", `<span class="n">계좌 ${ac} · 카드 ${cc}</span><span class="s">은행·카드사별 보기</span>`); }
-    if (k === "w_budget") { const b = c.bud; const amt = b.reduce((x, y) => x + y.amount, 0), used = b.reduce((x, y) => x + (v.byCat[y.cat] || 0), 0);
-      return W('data-tab="budget"', "shopping-basket", "예산", amt ? `<span class="n">${Math.round(used * 100 / amt)}%</span><span class="s">${won(used)} / ${won(amt)}</span>${bar(used / amt, used > amt ? "warn" : "rose")}` : `<span class="s">예산을 만들어 보세요</span>`); }
+    if (k === "w_budget") { const b = c.bud;
+      return W('data-tab="budget"', "piggy-bank", budTitle(b), b.has ? `<span class="n">${b.amt ? Math.round(b.used * 100 / b.amt) + "%" : won(b.used)}</span><span class="s">${won(b.used)} / ${won(b.amt)}</span>${bar(budRate(b.used, b.amt), b.left < 0 ? "warn" : "rose")}` : `<span class="s">예산을 정해 보세요</span>`); }
     if (k === "w_couple") return { html: `<div class="card"><h3>${I("users")} 우리 둘의 이번 달 <small>${esc(v.mode ? lvTitle(OM.settingFor(S.monthSettings || [], ui.month)) : "월 설정 없음")}</small></h3>
         <table class="t"><tr><th></th><th class="A">${esc(nm("A"))}</th><th class="B">${esc(nm("B"))}</th></tr>
         <tr><td>통장 입금 목표</td><td>${won(v.ta)}</td><td>${won(v.tb)}</td></tr><tr><td>실제 입금</td><td>${won(v.Q)}</td><td>${won(v.R)}</td></tr>
@@ -7075,7 +7146,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const v = ledgerSum(ui.month); const a = OM.assetSnapshot(S, ui.month);
     const months = []; let m = ui.month; for (let i = 0; i < 6; i++) { months.unshift(m); m = OM.prevMonth(m); }
     const nets = months.map((x) => { const d = x >= todayStr().slice(0, 7) ? todayStr() : monthEnd(x); const q = OM.sheetAt(S, d, me(), "전체"); return q.items.length ? q.net : null; });
-    return { v, a, issues: homeIssues(v, a), months, nets, cd: cardDue(), bud: OM.budgetsFor(S, ui.month) };
+    return { v, a, issues: homeIssues(v, a), months, nets, cd: cardDue(), bud: budHome(v) };
   }
   const hedLab = (k) => (HOME_BLOCKS.find((x) => x[0] === k) || [k, k])[1];
   function homeEditPage() {
@@ -7829,7 +7900,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (d.time && /^\d{2}:\d{2}$/.test(d.time)) rec.time = d.time;
     if (d.ext) rec.ext = d.ext;
     if (rec.type === "카드대금" && d.billMonth && /^\d{4}-\d{2}$/.test(d.billMonth)) rec.billMonth = d.billMonth;      // 어느 청구월 카드값인지(C01·C03)
-    if (d.fixedId) { rec.fixedId = d.fixedId; if (d.fixedMonth) rec.fixedMonth = d.fixedMonth; }
+    if (d.fixedId) { rec.fixedId = d.fixedId; if (d.fixedMonth) rec.fixedMonth = d.fixedMonth; if (d.fixedLink) rec.fixedLink = true; }
     if (d.planKey) { if (S.tx.some((x) => x.planKey === d.planKey && x.id !== rec.id)) { $("#err").textContent = "이 예정 일정은 이미 거래로 기록했어요"; return; } rec.planKey = d.planKey; }
     if (["저축", "원금상환", "대출실행"].includes(d.type) && d.assetId) rec.assetId = d.assetId;   // v0.8.2: 대출 받음도 대출 항목과 연결(빠지면 부채가 늘지 않았음)
     if (d.type === "이체" && (d.wallet === "A" || d.wallet === "B") && d.toSpouse) rec.toSpouse = true;
@@ -7852,6 +7923,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const e = OM.txError(rec);
     if (e) { $("#err").textContent = { "금액 확인": "금액을 1원 이상 정수로 적어 주세요", "분류 필요": "분류를 골라 주세요", "날짜 확인": "날짜를 확인해 주세요(2000~2099년, 실제 있는 날짜)", "용돈 범위 확인": "용돈은 개인 지갑의 소비·환불만 돼요" }[e] || e; return; }
     if (d.nl && !d.id && !d.dupArm) { const lv = OM.dupCheck(S, rec).level; if (lv !== "none") { d.dupArm = true; $("#err").textContent = `${lv === "same" ? "이미 같은 거래가 있어요" : "비슷한 거래가 있어요"}. 그래도 저장하려면 한 번 더 눌러 주세요`; return; } }   // 자연어 등록: 기존 중복 규칙(dupCheck) 그대로, 한 번 더 확인
+    if (!d.id && !d.dupArm) { const fx = OM.fixedDup(S, rec); if (fx) { d.dupArm = true; $("#err").textContent = `이미 기록한 고정비 '${fx.f.name}'와 같은 지출 같아요. 그래도 저장하려면 한 번 더 눌러 주세요`; return; } }
     ui.saving = true; d.savedToken = d.token;
     const now = new Date().toISOString().slice(0, 16);
     const old = S.tx.find((x) => x.id === rec.id);
@@ -8397,10 +8469,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         ["basis", "정산 기준", "select", () => OM.BASES], ["ratioA", "A 부담 비율 % (직접비율)", "ratio"]],
       check: (r) => OM.settingError(r) || (S.monthSettings.some((x) => x !== draft.orig && x.month === r.month && (x.apply || "계속") === r.apply) ? "같은 달에 같은 적용 방식 설정이 이미 있어요" : ""),
       hint: "소득이나 방식이 바뀐 달에만 한 줄 추가하면 다음 달부터 이어져요. 한 달만 다르면 '이번 달만'." },
-    budgets: { title: "예산", list: () => S.budgets, label: (r) => `${r.cat} ${won(r.amount)}`,
-      blank: () => ({ id: uid(), cat: "", amount: null, start: ui.month, end: "" }),
-      fields: [["cat", "분류", "select", () => allCats()], ["amount", "월 예산", "money"], ["start", "시작 월", "month"], ["end", "종료 월 (선택)", "month"]],
-      check: (r) => OM.budgetError(r), hint: "같은 분류에 새 금액을 새 시작 월로 추가하면 그 달부터 바뀌고, 지난달 예산은 그대로 남아요." },
     fixed: { title: "고정비", list: () => S.fixed, label: (r) => r.name,
       blank: () => ({ id: "F" + uid().slice(0, 5).toUpperCase(), name: "", cat: "보험·통신비", amount: null, wallet: "공동", scope: "공동", type: "소비", day: 1, start: ui.month, end: "" }),
       fields: [["name", "이름(가게)", "text"], ["amount", "금액", "money"], ["cat", "분류", "select", () => allCats()], ["type", "유형", "select", () => ["소비", "저축", "대출이자"]],
@@ -8439,7 +8507,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const F = FORMS[kind]; const list = F.list() || [];
     const orig = idx != null ? list[idx] : null;
     if (kind === "plans" && orig && (orig.redacted || orig.owner === other())) return toast(orig.redacted ? "배우자가 금액만 공개한 일정이에요" : `${nm(orig.owner)}님 일정은 ${nm(orig.owner)}님만 고칠 수 있어요`);
-    if (jointRO() && (kind === "budgets" || kind === "monthSettings" || (kind === "fixed" && orig && orig.wallet === "공동"))) return roToast();
+    if (jointRO() && (kind === "monthSettings" || (kind === "fixed" && orig && orig.wallet === "공동"))) return roToast();
     const r = orig ? JSON.parse(JSON.stringify(orig)) : F.blank();
     draft = { kind: "form", form: kind, idx, orig, rec: r, delArm: false };
     sheet(formSheet());
@@ -8632,22 +8700,127 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         ${typeof v.remaining === "number" && v.remaining !== 0 ? `<button class="btn" data-act="doneAll">남은 ${won(Math.abs(v.remaining))} 모두 보냈어요 (기록)</button>` : ""}</div>
       <p class="note">월급을 모두 합치거나 고정비를 빼고 합치는 방식, 각자 관리하며 낸 만큼 나누는 방식에서는 정산을 강요하지 않아요. 잘못된 거래나 설정이 있으면 '미확정'으로 보여요.</p></main>`;
   }
-  function budgetPage() {
-    const v = ledgerSum(ui.month); const cur = OM.budgetsFor(S, ui.month);
-    const ro = jointRO();
-    return `${top()}<main>${ptitle("piggy-bank", "예산·고정비")}${budgetHub("budget")}${ro ? roNote() : ""}<div class="card"><h3>${monthLabel(ui.month)} 예산 ${ro ? "" : `<button class="link" data-form="budgets">＋ 추가</button>`}</h3>${cur.map((b) => { const u = v.byCat[b.cat] || 0;
-      return `<button class="goal goalbtn" data-form="budgets" data-idx="${S.budgets.indexOf(b)}"><div class="row"><span>${esc(b.cat)} <span class="muted">${esc(b.start || "")}~${esc(b.end || "")}</span></span><span class="${u > b.amount ? "warn" : ""}">${won(u)} / ${won(b.amount)}</span></div>${bar(u / b.amount, u > b.amount ? "rose" : "")}</button>`; }).join("") || `<div class="muted">이 달에 적용되는 예산이 없어요</div>`}</div>
-      <div class="card"><h3>모든 예산 기록</h3>${S.budgets.map((b, i) => `<button class="list-item" data-form="budgets" data-idx="${i}"><span>${esc(b.cat)} ${OM.budgetError(b) ? st(OM.budgetError(b)) : ""}</span><span class="muted">${won(b.amount)} · ${esc(b.start || "처음부터")}~${esc(b.end || "")} ›</span></button>`).join("") || `<div class="muted">없음</div>`}</div>
-      <div class="card"><h3>분류별 순소비</h3>${Object.entries(v.byCat).sort((a, b) => b[1] - a[1]).map(([c, x]) => `<div class="list-item"><span>${CAT_ICON[c] || ""} ${esc(c)}</span><span class="amt">${won(x)}</span></div>`).join("") || `<div class="muted">없음</div>`}</div></main>`;
+  // ------------------------------------------------------------ 예산 (v0.9.10): 분류별 월 지출 한도. 결제수단·결제일 없음, 사용액은 실제 거래의 분류로 자동 집계
+  //  월 기준은 화면의 가계부 기간과 같은 달(결산 기간을 쓰면 그 기간 이름의 달)
+  const budMonth = () => (ledgerOn() ? ledgerR().key : ui.month);
+  const budNow = () => OM.ledgerKeyOf(S, todayStr());
+  const budSplit = () => { const p = (S.profile[me()] || {}).budSplit; return p == null ? (S.budgets || []).some((x) => x.own) : !!p; };
+  const budOwns = () => [["", "전체"], ...(budSplit() ? [["공동", "공동"], [me(), "내 개인"]] : [])];
+  const budOwn = () => (budOwns().some(([k]) => k === ui.budOwn) ? ui.budOwn : "");
+  const budRO = (own) => own !== me() && jointRO();
+  // 그 범위의 분류별 사용액. 전체·공동에서는 나만 쓰는 분류를 연결된 공통 분류로 모음(배우자 화면과 같은 기준)
+  function budUse(own, v) {
+    const flt = own === "공동" ? (t) => t.wallet === "공동" || t.scope === "공동" : own ? (t) => t.wallet === own && t.scope !== "공동" : null;
+    const by = flt ? ledgerSum(ui.month, flt).byCat : v.byCat; if (own === me()) return by;
+    const d = OM.catDefs(S), shared = new Set(d.shared.map((c) => c.name)), mine = new Map((d[me()] || []).filter((c) => !shared.has(c.name)).map((c) => [c.name, c.mapTo || "기타"]));
+    const has = OM.budgetRecs(S, budMonth(), own); const out = {};
+    for (const [c, x] of Object.entries(by)) { const k = mine.has(c) && !(has[c] && !has[c].off) ? mine.get(c) : c; out[k] = (out[k] || 0) + x; }
+    return out;
   }
+  function budSet(own, v) {
+    const use = budUse(own, v); const rows = OM.budgetsFor(S, budMonth(), own).map((x) => ({ cat: x.cat, amount: x.amount || 0, used: use[x.cat] || 0 }));
+    const amt = rows.reduce((x, y) => x + y.amount, 0), used = rows.reduce((x, y) => x + y.used, 0);
+    return { own, label: (budOwns().find(([k]) => k === own) || ["", ""])[1], rows, amt, used, left: amt - used, has: rows.length > 0, use };
+  }
+  // 홈에는 정해 둔 예산 하나만: 전체 → 공동 → 내 개인 순
+  const budHome = (v) => { const l = budOwns().map(([k]) => budSet(k, v)); return l.find((x) => x.has) || l[0]; };
+  const budTitle = (s) => (s.own === "공동" ? "공동 예산" : s.own ? "내 개인 예산" : "예산");
+  const budRate = (u, a) => (a > 0 ? u / a : u > 0 ? 1 : 0);
+  const budOver = () => { const v = ledgerSum(ui.month); return budOwns().flatMap(([k]) => { const s = budSet(k, v); return s.rows.filter((r) => r.used > r.amount).map((r) => ({ ...r, title: budTitle(s) })); }); };
+  const catNm = (c) => `${CAT_ICON[c] || ""} ${esc(c)}`;
+  const budMon = (m) => `${m.slice(0, 4) === todayStr().slice(0, 4) ? "" : m.slice(0, 4) + "년 "}${+m.slice(5)}월`;
+  function budgetPage() {
+    const v = ledgerSum(ui.month), own = budOwn(), m = budMonth(), s = budSet(own, v), ro = budRO(own), owns = budOwns();
+    const order = budCats(own, m); const at = (c) => { const i = order.indexOf(c); return i < 0 ? 999 : i; };
+    const rows = s.rows.slice().sort((x, y) => at(x.cat) - at(y.cat)); const set = new Set(rows.map((r) => r.cat));
+    const none = Object.entries(s.use).filter(([c, x]) => !set.has(c) && x > 0).sort((x, y) => y[1] - x[1]);
+    const recs = (S.budgets || []).filter((x) => (x.own || "") === own).sort((x, y) => (y.start || "").localeCompare(x.start || "") || String(x.cat).localeCompare(String(y.cat)));
+    const go1 = (c) => (ro ? "" : ` data-act="budEdit" data-cat="${esc(c)}"`);
+    const wait = OM.fixedFor(S, ui.month).filter((x) => !x.recorded && x.f.type === "소비" && (!own || (own === "공동" ? x.f.wallet === "공동" || x.f.scope === "공동" : x.f.wallet === own && x.f.scope !== "공동"))).reduce((x, y) => x + y.f.amount, 0);
+    return `${top()}<main>${ptitle("piggy-bank", "예산")}${owns.length > 1 ? `<div class="seg seg3">${owns.map(([k, l]) => `<button data-budown="${k}" class="${own === k ? "on" : ""}" aria-pressed="${own === k}">${l}</button>`).join("")}</div>` : ""}${ro ? roNote() : ""}
+      <div class="card budsum"><h3>${budMon(m)} ${budTitle(s)}</h3>${s.has ? `<div class="bsn ${s.left < 0 ? "warn" : ""}"><small>${s.left < 0 ? "초과" : "남음"}</small><b>${won(Math.abs(s.left))}</b></div>${bar(budRate(s.used, s.amt), s.left < 0 ? "warn" : "rose")}<div class="row muted"><span>사용 ${won(s.used)}</span><span>예산 ${won(s.amt)}</span></div>` : `<div class="muted">분류별로 한 달에 쓸 금액을 정해 보세요</div>`}
+        ${wait && s.has ? `<div class="muted bwait">아직 기록 안 된 고정비 ${won(wait)}은 사용액에 없어요</div>` : ""}
+        ${ro ? "" : `<button class="btn" data-act="budEdit">${s.has ? "예산 한 번에 수정" : "예산 정하기"}</button>`}</div>
+      ${rows.length ? `<div class="card"><h3>분류별 예산</h3>${rows.map((r) => `<button class="goal goalbtn"${go1(r.cat)}><div class="row"><span>${catNm(r.cat)}</span><span>${won(r.used)} / ${won(r.amount)}</span></div>${bar(budRate(r.used, r.amount), r.used > r.amount ? "warn" : "rose")}<div class="bleft ${r.used > r.amount ? "warn" : ""}">${r.used > r.amount ? `${won(r.used - r.amount)} 초과` : `${won(r.amount - r.used)} 남음`}</div></button>`).join("")}</div>` : ""}
+      ${none.length ? `<div class="card"><h3>예산 미설정</h3>${none.map(([c, x]) => `<button class="list-item"${go1(c)}><span>${catNm(c)}</span><span class="amt">${won(x)} 사용</span></button>`).join("")}</div>` : ""}
+      ${recs.length ? `<details class="card flat ifold" data-fold="budHist" ${ui.budHist ? "open" : ""}><summary><b>예산 기록</b> <small>${recs.length}건</small></summary>${recs.map((x) => `<div class="list-item"><span>${esc(x.cat)} ${OM.budgetError(x) ? st(OM.budgetError(x)) : ""}<small class="muted bper">${x.start ? esc(x.start.replace("-", ".")) : "처음"}${x.end === x.start && x.start ? "만" : ` ~ ${esc((x.end || "").replace("-", "."))}`}</small></span><span class="amt">${x.off ? "미설정" : won(x.amount)}${OM.budgetError(x) && !ro && x.id ? ` <button class="link" data-act="budDel" data-id="${esc(x.id)}">지우기</button>` : ""}</span></div>`).join("")}</details>` : ""}
+      <label class="card checkrow budsw"><input type="checkbox" data-budsplit="1" ${budSplit() ? "checked" : ""}><span>공동·개인 예산 따로 보기<small>내 화면에만 적용되고, 개인 예산은 나만 봐요</small></span></label></main>`;
+  }
+  // 입력 화면에 나오는 분류: 전체·공동은 공통 분류만(나만 쓰는 분류 이름이 배우자에게 보이지 않게), 이미 예산이 있는 분류는 항상
+  function budCats(own, m) {
+    const base = OM.catList(S, me(), "지출").filter((c) => own === me() || c.own === "shared").map((c) => c.name);
+    return [...new Set([...base, ...OM.budgetsFor(S, m, own).map((x) => x.cat)])];
+  }
+  function openBudget(cat) {
+    const own = budOwn(); if (budRO(own)) return roToast();
+    const m = budMonth(); draft = { kind: "bud", own, month: m, mode: m < budNow() ? "only" : "on", vals: {} };
+    sheet(budSheet());
+    if (cat) { const el = $$("#budRows input").find((x) => x.dataset.bcat === cat); if (el) { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); el.select(); } }
+  }
+  const budVal = (recs, c) => (c in draft.vals ? draft.vals[c] : recs[c] && !recs[c].off ? recs[c].amount : null);
+  function budTotal() {
+    const recs = OM.budgetRecs(S, draft.month, draft.own); const l = budCats(draft.own, draft.month).map((c) => budVal(recs, c)).filter((x) => x != null);
+    return `<span>예산 합계 <small>${l.length}개 분류</small></span><b>${l.length ? wonE(l.reduce((x, y) => x + y, 0)) : "미설정"}</b>`;
+  }
+  function budSheet() {
+    const d = draft, recs = OM.budgetRecs(S, d.month, d.own); const ms = `${+d.month.slice(5)}월`;
+    const later = [...new Set(OM.budgetLater(S, d.month, d.own).map((x) => x.cat))];
+    return `<h2>${budTitle({ own: d.own })} 한 번에 정하기<button data-act="close" aria-label="닫기">✕</button></h2>
+      <div class="f"><label for="budM">적용 시작 월</label><input id="budM" type="month" value="${d.month}"></div>
+      <div class="seg budmode">${[["only", `${ms}만 적용`], ["on", `${ms} 이후에도 적용`]].map(([k, l]) => `<button data-budmode="${k}" class="${d.mode === k ? "on" : ""}" aria-pressed="${d.mode === k}">${l}</button>`).join("")}</div>
+      <p class="muted budhint">비우면 미설정, 0을 넣으면 0원 예산이에요.${d.mode === "on" && later.length ? ` 이후 달에 따로 정한 ${esc(later.slice(0, 3).join("·"))}${later.length > 3 ? ` 외 ${later.length - 3}개` : ""} 금액은 그대로 둬요.` : ""}</p>
+      <div id="budRows">${budCats(d.own, d.month).map((c, i) => { const x = budVal(recs, c); return `<div class="bgr"><label for="bg_${i}">${catNm(c)}</label><div><input id="bg_${i}" class="money" inputmode="numeric" autocomplete="off" data-bcat="${esc(c)}" placeholder="미설정" value="${x == null ? "" : x.toLocaleString("ko-KR")}"></div></div>`; }).join("")}</div>
+      <div class="budfoot"><div class="budtot" id="budTot" aria-live="polite">${budTotal()}</div><div id="err" class="warn"></div><button class="btn" data-act="budSave">저장</button></div>`;
+  }
+  function budSave() {
+    const d = draft; const recs = OM.budgetRecs(S, d.month, d.own); const values = {};
+    for (const c of budCats(d.own, d.month)) values[c] = budVal(recs, c);
+    if (Object.values(values).some((x) => x != null && !OM.isWon(x, true))) { $("#err").textContent = "금액이 너무 커요"; return; }
+    const r = OM.applyBudgets(S, { month: d.month, mode: d.mode, own: d.own, values, id: uid });
+    if (!r.changed.length) { closeSheet(); return toast("바뀐 금액이 없어요"); }
+    S.budgets = r.budgets; ui.keepScroll = true; closeSheet(); save(`${+d.month.slice(5)}월${d.mode === "only" ? "만" : "부터"} 예산 ${r.changed.length}개를 저장했어요`);
+  }
+
+  // ------------------------------------------------------------ 고정비: 반복해서 실제로 나가는 돈. 기록해야 거래(소비·예산 사용액)가 됨
   function fixedPage() {
-    const list = OM.fixedFor(S, ui.month); const todo = OM.fixedToTx(S, ui.month, { today: todayStr() });
-    return `${top()}<main>${ptitle("piggy-bank", "예산·고정비")}${budgetHub("fixed")}<div class="card"><h3>${monthLabel(ui.month)} <button class="link" data-form="fixed">＋ 추가</button></h3>
-      ${list.map(({ f, date, recorded }) => `<button class="list-item" data-form="fixed" data-idx="${S.fixed.indexOf(f)}"><span>${esc(f.name)} <span class="muted">${esc(date.slice(5))} · ${esc(nm(f.wallet))} · ${esc(f.cat || "")}</span></span><span>${won(f.amount)} ${recorded ? '<span class="badge ok">기록됨</span>' : date > todayStr() ? '<span class="badge">예정</span>' : '<span class="badge bad">미기록</span>'}${f.means ? "" : ' <span class="badge warn">통장 미지정</span>'}</span></button>`).join("") || `<div class="muted">이 달에 해당하는 고정비가 없어요</div>`}
+    const list = OM.fixedList(S, ui.month), today = todayStr(); const todo = fixedTodo();
+    const sum = (l) => l.reduce((x, y) => x + (y.recorded ? y.tx.amount : y.f.amount), 0); const done = list.filter((x) => x.recorded), left = list.filter((x) => !x.recorded);
+    return `${top()}<main>${ptitle("repeat", "고정비")}<div class="card budsum"><h3>${monthLabel(ui.month)} 고정비 <button class="link" data-form="fixed">＋ 추가</button></h3>
+      ${list.length ? `<div class="bsn"><small>이번 달</small><b>${won(sum(list))}</b></div><div class="row muted"><span>기록됨 ${won(sum(done))}</span><span>남음 ${won(sum(left))}</span></div>` : `<div class="muted">매달 나가는 월세·보험료·통신비를 등록해 보세요</div>`}
+      ${list.map((x) => { const { f, date, recorded, match, tx } = x; return `<div class="fxr"><button class="list-item" data-form="fixed" data-idx="${S.fixed.indexOf(f)}"><span>${esc(f.name)} <small class="muted bper">${+date.slice(5, 7)}.${+date.slice(8)} · ${esc(nm(f.wallet))} · ${esc(f.cat || "")}${f.means ? "" : " · 통장 미지정"}</small></span><span>${won(recorded ? tx.amount : f.amount)} ${recorded ? '<span class="badge ok">기록됨</span>' : match ? '<span class="badge warn">확인</span>' : date > today ? '<span class="badge">예정</span>' : '<span class="badge bad">미기록</span>'}</span></button>${
+        match ? `<button class="link fxm" data-act="fixedOne" data-fid="${esc(f.id)}">${I("link")} 비슷한 거래가 있어요 · ${esc(match.merchant || match.category || "")} ${won(match.amount)}</button>` : recorded && tx.fixedLink && canLinkTx(tx) ? `<button class="link fxm" data-act="fixedUnlink" data-fid="${esc(f.id)}">연결한 거래 · 연결 풀기</button>` : ""}</div>`; }).join("")}
       ${todo.length ? `<button class="btn" data-act="fixedAll">미기록 ${todo.length}건 거래로 한 번에 기록</button>` : ""}
-      <p class="note">결제일이 지난 것만 기록돼요(예정은 소비에 안 들어가요). 늦게 냈다면 거래에서 날짜를 고쳐도 그 달 회차로 남아요.</p></div>
+      <p class="note">결제일이 지난 것만 기록돼요(예정은 소비와 예산 사용액에 안 들어가요). 이미 적은 거래가 있으면 새로 만들지 않고 연결할 수 있어요. 늦게 냈다면 거래에서 날짜를 고쳐도 그 달 회차로 남아요.</p></div>
       ${S.fixed.some((f) => OM.fixedError(f)) ? `<div class="card"><h3>입력 확인</h3>${S.fixed.map((f, i) => OM.fixedError(f) ? `<button class="list-item" data-form="fixed" data-idx="${i}"><span>${esc(f.name || "(이름 없음)")}</span>${st(OM.fixedError(f))}</button>` : "").join("")}</div>` : ""}
-      <div class="card"><h3>끝난 고정비</h3>${S.fixed.filter((f) => f.end && f.end < ui.month).map((f) => `<button class="list-item" data-form="fixed" data-idx="${S.fixed.indexOf(f)}"><span>${esc(f.name)}</span><span class="muted">${esc(f.end)} 종료 ›</span></button>`).join("") || `<div class="muted">없음</div>`}</div></main>`;
+      ${S.fixed.some((f) => f.end && f.end < ui.month) ? `<div class="card"><h3>끝난 고정비</h3>${S.fixed.filter((f) => f.end && f.end < ui.month).map((f) => `<button class="list-item" data-form="fixed" data-idx="${S.fixed.indexOf(f)}"><span>${esc(f.name)}</span><span class="muted">${esc(f.end)} 종료 ›</span></button>`).join("")}</div>` : ""}</main>`;
+  }
+  const fixedTodo = () => OM.fixedToTx(S, ui.month, { today: todayStr(), skipMatch: true }).filter((t) => !(txRO() && t.wallet === "공동"));
+  const canLinkTx = (t) => t.wallet !== other() && !(txRO() && t.wallet === "공동");
+  const nowMin = () => new Date().toISOString().slice(0, 16);
+  function fixedRecord(fid) {
+    const now = nowMin(); const add = OM.fixedToTx(S, ui.month, { today: todayStr(), early: fid }).filter((t) => t.fixedId === fid);
+    if (add.some((t) => txRO() && t.wallet === "공동")) return roToast();
+    add.forEach((t) => S.tx.push({ ...t, id: uid(), createdBy: me(), createdAt: now, updatedAt: now, rev: 1 })); ui.keepScroll = true; if (draft) closeSheet(); save(add.length ? "고정비를 기록했어요" : "이미 기록했어요");
+  }
+  function fixedOne(fid) {
+    const x = OM.fixedList(S, ui.month).find((y) => y.f.id === fid); if (!x || !x.match) return fixedRecord(fid);
+    const t = x.match, can = canLinkTx(t); draft = { kind: "fixedLink", fid, tid: t.id };
+    sheet(`<h2>이미 적은 거래인가요?<button data-act="close" aria-label="닫기">✕</button></h2>
+      <div class="list-item"><span>고정비 · ${esc(x.f.name)}<small class="muted bper">${+x.date.slice(5, 7)}월 ${+x.date.slice(8)}일</small></span><span class="amt">${wonE(x.f.amount)}</span></div>
+      <div class="list-item"><span>거래 · ${esc(t.merchant || t.category || "")}<small class="muted bper">${+t.date.slice(5, 7)}월 ${+t.date.slice(8)}일 · ${esc(nm(t.wallet))}</small></span><span class="amt">${wonE(t.amount)}</span></div>
+      <p class="muted budhint">${can ? "같은 지출이면 연결해 주세요. 새 거래를 만들지 않아 두 번 더해지지 않아요." : `${esc(nm(t.wallet))}님만 고칠 수 있는 거래예요. 같은 지출이면 ${esc(nm(t.wallet))}님 화면에서 연결해 주세요.`}</p>
+      ${can ? `<button class="btn" data-act="fixedLinkOk">같은 지출이에요 · 연결</button>` : ""}<button class="btn sub" data-act="fixedNew">다른 지출이에요 · 새로 기록</button>`, { small: true });
+  }
+  function fixedLinkOk() {
+    const { fid, tid } = draft; const t = S.tx.find((y) => y.id === tid), x = OM.fixedFor(S, ui.month).find((y) => y.f.id === fid);
+    if (!t || !x || x.recorded || t.fixedId || !canLinkTx(t)) { closeSheet(); return toast("그 사이 기록이 바뀌었어요. 다시 확인해 주세요", "bad"); }
+    S.tx = S.tx.map((y) => (y.id === tid ? { ...y, fixedId: fid, fixedMonth: ui.month, fixedLink: true, updatedAt: nowMin(), rev: (y.rev || 1) + 1 } : y));
+    ui.keepScroll = true; closeSheet(); save("거래와 연결했어요");
+  }
+  function fixedUnlink(fid) {
+    const x = OM.fixedFor(S, ui.month).find((y) => y.f.id === fid); if (!x || !x.tx || !x.tx.fixedLink || !canLinkTx(x.tx)) return;
+    S.tx = S.tx.map((y) => { if (y.id !== x.tx.id) return y; const { fixedId, fixedMonth, fixedLink, ...r } = y; return { ...r, updatedAt: nowMin(), rev: (y.rev || 1) + 1 }; });
+    ui.keepScroll = true; save("연결을 풀었어요");
   }
   // v0.5 카테고리 관리 (무료 Basic): 공통 분류 + 나만 쓰는 개인 분류. 거래에는 이름이 남아 과거 내역·분석이 끊기지 않음
   function catsPage() {
@@ -9579,7 +9752,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     { id: "flow", icon: "receipt-text", label: "거래·통계", items: [["tx", "list", "거래내역"], ["cal", "calendar-days", "재무 캘린더"], ["ana", "chart-pie", "소비 분석"], ["report", "chart-column", "월간·연간 리포트"]] },
     { id: "acct", icon: "wallet-cards", label: "계좌·카드", items: [["accounts", "landmark", "계좌·자산 관리"], ["cards", "credit-card", "카드"], ["inst", "layers", "할부"], ["pays", "wallet", "결제수단·금융기관"]] },
     { id: "couple", icon: "users-round", label: "우리 부부", items: [["settle", "handshake", "부부 정산"], ["allow", "coins", "개인 용돈"], ["gift", "heart-handshake", "자금이동·증여 검토"], ["couple", "user-round-cog", "부부 관리 설정"]] },
-    { id: "plan", icon: "target", label: "재무계획", items: [["assets", "scale", "자산"], ["realty", "building-2", "우리 집·부동산"], ["goals", "sprout", "저축 목표"], ["budget", "piggy-bank", "예산·고정비"]] },
+    { id: "plan", icon: "target", label: "재무계획", items: [["assets", "scale", "자산"], ["realty", "building-2", "우리 집·부동산"], ["goals", "sprout", "저축 목표"], ["budget", "piggy-bank", "예산"], ["fixed", "repeat", "고정비"]] },
     { id: "set", icon: "settings", label: "설정", items: [["settings", "circle-user-round", "프로필·기념일"], ["cats", "tag", "카테고리"], ["display", "palette", "화면 및 디자인"], ["autoreg", "bell-ring", "알림·자동 거래 등록"], ["ledger", "calendar-range", "가계부 기간"], ["data", "database", "데이터 관리"], ["intro", "sparkles", "쀼계부 소개 다시 보기"]] },
   ];
   const MENU_ITEMS = Object.fromEntries(MENU.flatMap((g) => g.items.map(([k, i, l]) => [k, { k, icon: i, label: l, group: g.id }])));
@@ -9596,7 +9769,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const t = ui.tab;
     if (t === "tx") return ui.txSeg === "cal" ? "cal" : ui.txSeg === "ana" ? (ui.aview === "rep" ? "report" : "ana") : "tx";
     if (t === "cards") return ui.cardSeg === "inst" ? "inst" : "cards";
-    if (t === "fixed") return "budget";
     if (["manage", "msettings", "mhistory", "privacy"].includes(t)) return "couple";
     if (t === "homeedit") return "display";
     if (t === "assets") return ui.assetMain === "house" ? "realty" : "assets";
@@ -9652,7 +9824,6 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const b = (k, l, attr) => `<button ${attr} class="${cur === k ? "on" : ""}" aria-pressed="${cur === k}">${l}</button>`;
     return `<div class="seg seg4 hub">${b("accounts", "계좌", 'data-hub="accounts"')}${b("card", "카드", onCards ? 'data-cseg="card"' : 'data-hub="cards:card"')}${b("inst", "할부", onCards ? 'data-cseg="inst"' : 'data-hub="cards:inst"')}${b("pays", "결제수단", 'data-hub="pays"')}</div>`;
   }
-  const budgetHub = (cur) => `<div class="seg hub">${[["budget", "예산"], ["fixed", "고정비"]].map(([k, l]) => `<button data-hub="${k}" class="${cur === k ? "on" : ""}" aria-pressed="${cur === k}">${l}</button>`).join("")}</div>`;
   const ptitle = (icon, label) => `<button class="backbtn" data-act="back">‹ 뒤로</button><h2 class="ptitle">${I(icon)} ${esc(label)}</h2>`;
 
   // ---------- 가계부 관리 권한: 한 사람이 관리할 때 관리자가 아닌 사람은 공동 기록을 조회만(버튼 숨김)
@@ -10651,6 +10822,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (ds.merchant) { ui.txFilter.merchant = ds.merchant; ui.txSeg = "list"; return go("tx"); }
     if (ds.edit) return openTx(ds.edit);
     if (ds.aidx !== undefined) return openAsset(+ds.aidx);
+    if (ds.budown !== undefined) { ui.budOwn = ds.budown; ui.keepScroll = true; return render(); }
+    if (ds.budmode) { draft.mode = ds.budmode; return sheet(budSheet()); }
     if (ds.form) return openForm(ds.form, ds.idx !== undefined ? +ds.idx : null);
     if (ds.move !== undefined) return openMove(+ds.move);
     if (ds.ui) { const [k, v] = ds.ui.split(":"); return setUI({ [k]: v }, "바꿨어요 · 내 화면에만 적용돼요"); }
@@ -10838,8 +11011,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         if (pl.means) { if ((pl.type || "") === "수입") draft.into = pl.means; else if (draft.k === "지출") draft.means = pl.means; else draft.from = pl.means; }
         sheet(txSheet()); return; }
       case "planSkip": { const i = S.plans.findIndex((x) => x.id === ds.pid); if (i < 0) return; S.plans[i] = { ...S.plans[i], skips: [...(S.plans[i].skips || []), ds.date] }; ui.keepScroll = true; return save("이번 일정은 건너뛰었어요"); }
-      case "fixedOne": { const add = OM.fixedToTx(S, ui.month, { today: todayStr(), early: ds.fid }).filter((t) => t.fixedId === ds.fid); const now = new Date().toISOString().slice(0, 16);
-        add.forEach((t) => S.tx.push({ ...t, id: uid(), createdBy: me(), createdAt: now, updatedAt: now, rev: 1 })); ui.keepScroll = true; return save(add.length ? "고정비를 기록했어요" : "이미 기록했어요"); }
+      case "fixedOne": return fixedOne(ds.fid);
+      case "fixedNew": return fixedRecord(draft.fid);
+      case "fixedLinkOk": return fixedLinkOk();
+      case "fixedUnlink": return fixedUnlink(ds.fid);
+      case "budEdit": return openBudget(ds.cat);
+      case "budSave": return budSave();
+      case "budDel": S.budgets = S.budgets.filter((x) => x.id !== ds.id); ui.keepScroll = true; return save("지웠어요");
       case "mprev": ui.month = OM.prevMonth(ui.month); return render();
       case "cmprev": ui.month = ui.cardMonth = OM.prevMonth(ui.month); ui.keepScroll = true; return render();
       case "cmnext": ui.month = ui.cardMonth = OM.nextMonth(ui.month); ui.keepScroll = true; return render();
@@ -10918,7 +11096,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       case "noteSave": return noteSave();
       case "noteDel": { if (!draft.delArm) { draft.delArm = true; b.textContent = "한 번 더 누르면 삭제돼요"; return; } const gid = draft.gid; S.goalNotes = (S.goalNotes || []).filter((x) => x.goalId !== gid); ui.keepScroll = true; closeSheet(); return save("메모를 삭제했어요"); }
       case "delForm": return delForm();
-      case "fixedAll": { const add = OM.fixedToTx(S, ui.month, { today: todayStr() }).filter((t) => !(txRO() && t.wallet === "공동")); const now = new Date().toISOString().slice(0, 16);
+      case "fixedAll": { const add = fixedTodo(), now = nowMin();
         add.forEach((t) => S.tx.push({ ...t, id: uid(), createdBy: me(), createdAt: now, updatedAt: now, rev: 1 })); return save(`고정비 ${add.length}건을 기록했어요`); }
       case "addCat": { const v = ($("#newCat").value || "").trim().slice(0, 12); if (!v) return toast("분류 이름을 적어 주세요");
         if (allCats().includes(v)) return toast("이미 있는 분류예요"); S.categories = [...(S.categories || []), v]; ui.keepScroll = true; return save("분류를 추가했어요"); }
@@ -10959,6 +11137,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const h = t.nextElementSibling; if (h && h.classList.contains("amount-hint")) h.textContent = n == null ? (t.id === "amt" ? "원 단위로 입력" : "") : korWon(n) + (n > OM.MAX_WON ? " · 너무 커요" : "");
       if (t.id === "amt") { fxLive(t); refreshWarn(); }
       wonHint(t);
+      if (t.dataset.bcat !== undefined && draft && draft.kind === "bud") { draft.vals[t.dataset.bcat] = n; $("#budTot").innerHTML = budTotal(); $("#err").textContent = ""; }
       if (t.id === "adjAmt") adjLive();
       return;
     }
@@ -10969,6 +11148,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   });
   document.addEventListener("change", (e) => {
     const t = e.target;
+    if (t.id === "budM" && draft && draft.kind === "bud") { if (OM.validMonth(t.value)) { draft.month = t.value; if (t.value < budNow()) draft.mode = "only"; } sheet(budSheet()); return; }
+    if (t.dataset.budsplit) { const k = me(); S.profile = { ...S.profile, [k]: { ...S.profile[k], budSplit: t.checked } }; ui.keepScroll = true; return save(); }
     if (draft && draft.kind === "acquire" && ["aq_date", "aq_value", "aq_loan", "aq_self"].includes(t.id)) { acqRead(); sheet(acquireSheet()); return; }   // v0.8.2 자금 대조 바로 갱신
     if ((t.dataset.hgphoto !== undefined || t.dataset.hphoto !== undefined) && t.files && t.files[0]) {
       const f = t.files[0], isH = t.dataset.hphoto !== undefined, id = isH ? t.dataset.hphoto : t.dataset.hgphoto; t.value = "";
