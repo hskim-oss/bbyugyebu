@@ -1422,6 +1422,16 @@ html[data-motion="min"] .scard .sbar i{animation:none}
 .sheet .ish{margin:14px 0 2px;font-size:calc(12px * var(--ts));color:var(--sub)}
 .sheet .kv.tot{border-top:1px solid var(--line);font-weight:700}.sheet .kv b{white-space:nowrap}
 .ib i{flex:none}.ib .ibv{min-height:12px;line-height:12px}
+
+/* v0.9.9 목표별 메모 */
+.gwrap{padding:0;margin:0 0 10px;overflow:hidden}
+.gwrap .gsum{margin:0;box-shadow:none;border-radius:0;background:none}
+.gnote{display:block;width:calc(100% - 32px);margin:0 16px;padding:10px 0 12px;min-height:44px;text-align:left;border:0;border-top:1px solid #EEF0F2;background:none;cursor:pointer}
+.gnote.none{padding:0;color:var(--sub);font-size:calc(12px * var(--ts))}
+.gnt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere;font-size:calc(13px * var(--ts));line-height:1.5;color:var(--ink)}
+.gnh{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.f .gnta{display:block;min-height:120px;max-height:50vh;resize:none;line-height:1.5;font-size:16px;padding:12px}
+.gnmeta{margin:6px 2px 0;font-size:calc(11px * var(--ts));color:var(--sub)}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6411,7 +6421,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY || "ourmoney.proto.v4";
   const OLD_KEYS = ["ourmoney.proto.v3", "ourmoney.proto.v2"];   // 이전 버전 저장소: 읽어서 옮기고 원본은 남겨 둠
   const LAB = (() => { try { return /[?&]lab=1/.test(location.search) || localStorage.getItem("om.lab") === "1"; } catch (e) { return false; } })();   // 검증 안 된 엑셀 자동 가져오기는 실험 모드에서만
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.8 (서버 연결 시험판)" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.9 (서버 연결 시험판)" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -8489,6 +8499,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (why) { $("#err").textContent = why; return; }
     if (!draft.delArm) { readForm(); draft.delArm = true; sheet(formSheet()); return; }
     const list = F.list(); list.splice(list.indexOf(draft.orig), 1);
+    if (/^(goals|houseGoals)$/.test(draft.form) && draft.orig.id && S.goalNotes) S.goalNotes = S.goalNotes.filter((x) => x.goalId !== draft.orig.id);
     closeSheet(); save("삭제했어요");
   }
 
@@ -8510,8 +8521,35 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const rec = { 월세: "전세보증금 마련", 반전세: "전세 전환", 전세: "내 집 마련", 자가: "갈아타기", 기타: "첫 주거 마련" }[cur ? cur.form : ""];
     return `${top()}<main>
       <div class="hgs-h"><b>${I("sprout")} 우리의 목표</b><span><button class="link" data-form="goals">＋ 저축 목표</button> <button class="link" data-form="houseGoals">＋ 주거 목표</button></span></div>
-      ${[...(S.houseGoals || []).map((g, i) => goalSum(g, i, true, hm)), ...(S.goals || []).map((g, i) => goalSum(g, i, false, hm))].join("") || `<div class="card muted">비상금·여행·내 집 마련처럼 함께 모을 목표를 추가해 보세요</div>`}
+      ${[...(S.houseGoals || []).map((g, i) => withNote(g, goalSum(g, i, true, hm))), ...(S.goals || []).map((g, i) => withNote(g, goalSum(g, i, false, hm)))].join("") || `<div class="card muted">비상금·여행·내 집 마련처럼 함께 모을 목표를 추가해 보세요</div>`}
       </main>`;
+  }
+  // v0.9.9 목표별 메모: 목표마다 한 칸(goalNotes의 goalId). 목표 행과 따로 저장해 목표 금액 수정과 서로 덮어쓰지 않음. 카드에는 2줄까지만, 누르면 전체를 보고 고침
+  const NOTE_MAX = 500;
+  const goalNote = (gid) => (S.goalNotes || []).find((n) => n.goalId === gid);
+  const noteDate = (d) => (d ? `${d.slice(0, 4) === todayStr().slice(0, 4) ? "" : d.slice(0, 4) + "년 "}${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일` : "");
+  function withNote(g, card) {
+    if (!g.id) return card; const n = goalNote(g.id);
+    return `<div class="card gwrap">${card}<button class="gnote ${n ? "" : "none"}" data-act="noteEdit" data-id="${esc(g.id)}" aria-label="${esc(g.name)} 메모 ${n ? "보기" : "추가"}">${n ? `<span class="gnt">${esc(n.text)}</span>` : "＋ 메모"}</button></div>`;
+  }
+  function noteSheet(gid) {
+    const g = [...(S.houseGoals || []), ...(S.goals || [])].find((x) => x.id === gid); if (!g) return; const n = goalNote(gid);
+    draft = { kind: "note", gid, base: n ? n.text : "" };
+    sheet(`<h2><span class="gnh">${esc(g.name)} 메모</span><button data-act="close" aria-label="닫기">✕</button></h2>
+      <div class="f"><textarea id="noteText" class="gnta" maxlength="${NOTE_MAX}" placeholder="이 목표에 대해 기억할 것" aria-label="메모 내용">${esc(n ? n.text : "")}</textarea>${n ? `<p class="gnmeta">${esc(nm(n.by))} · ${noteDate((n.at || "").slice(0, 10))}</p>` : ""}</div>
+      <button class="btn" data-act="noteSave">저장</button>${n ? `<button class="btn danger" data-act="noteDel">삭제</button>` : ""}`, { small: true });
+    const t = $("#noteText"); const fit = () => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; };
+    t.addEventListener("input", fit); fit(); if (!n) t.focus();
+  }
+  function noteSave() {
+    const text = $("#noteText").value.trim(); const { gid, base } = draft; // 창이 열려 있는 동안은 상대 변경이 화면에 늦게 오므로 서버에서 받은 최신 값과 비교
+    const pk = window.BBCloud && window.BBCloud.peek ? window.BBCloud.peek("a:goalNotes", "i:GN-" + gid) : undefined; const cur = pk === undefined ? goalNote(gid) : pk, now = cur ? cur.text : "";
+    if (!text) return toast(base ? "내용이 비어 있어요. 지우려면 삭제를 눌러 주세요" : "메모를 적어 주세요", "bad");
+    if (text === now) return closeSheet();
+    if (now !== base) { draft.base = now; return toast("그사이 배우자가 이 메모를 바꿨어요. 한 번 더 저장하면 내 내용으로 바뀌어요", "bad"); }
+    const rec = { id: "GN-" + gid, goalId: gid, text, by: me(), at: new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 19) };   // 한국 시각
+    S.goalNotes = [...(S.goalNotes || []).filter((x) => x.goalId !== gid), rec];
+    ui.keepScroll = true; closeSheet(); save("메모를 저장했어요");
   }
   // ------------------------------------------------------------ 주거 목표 (v0.7.2: 사진 커버 + 함께 쌓아 가는 자금 + 우리의 기록)
   //  계산은 OM.goalCalc 그대로(홈·상세와 같은 값). 성취 기록은 OM.goalMilestones로 처음 넘은 날만 남김
@@ -10876,6 +10914,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       case "doneAll": { const v = OM.summarizeMonth(S, ui.month); if (typeof v.remaining !== "number" || !v.remaining) return;
         S.done.push({ id: uid(), month: ui.month, dir: v.remaining > 0 ? "B→A" : "A→B", amount: Math.abs(v.remaining), date: todayStr() }); return save("정산 완료를 기록했어요"); }
       case "saveForm": return saveForm();
+      case "noteEdit": return noteSheet(ds.id);
+      case "noteSave": return noteSave();
+      case "noteDel": { if (!draft.delArm) { draft.delArm = true; b.textContent = "한 번 더 누르면 삭제돼요"; return; } const gid = draft.gid; S.goalNotes = (S.goalNotes || []).filter((x) => x.goalId !== gid); ui.keepScroll = true; closeSheet(); return save("메모를 삭제했어요"); }
       case "delForm": return delForm();
       case "fixedAll": { const add = OM.fixedToTx(S, ui.month, { today: todayStr() }).filter((t) => !(txRO() && t.wallet === "공동")); const now = new Date().toISOString().slice(0, 16);
         add.forEach((t) => S.tx.push({ ...t, id: uid(), createdBy: me(), createdAt: now, updatedAt: now, rev: 1 })); return save(`고정비 ${add.length}건을 기록했어요`); }
@@ -11277,7 +11318,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       .subscribe((s) => { if (s === "SUBSCRIBED") resync(); });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { refreshInfo(); resync(); loadFx(); } else flush(); });
     window.addEventListener("online", () => { flush(); resync(); loadFx(); });
-    window.BBCloud = { accountCard, get me() { return st.me; }, flush, status: () => st.status };
+    window.BBCloud = { accountCard, peek: (coll, rkey) => { if (lastLocal || st.busy) return undefined; const r = st.rows.get(RID(coll, rkey)); return r ? r.data : null; }, get me() { return st.me; }, flush, status: () => st.status };
     try { fxApply(JSON.parse(localStorage.getItem("bb.fx") || "null")); } catch (e) {}
     // 앱 시작
     $("#app").innerHTML = "";
