@@ -6886,7 +6886,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY;
 
 
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.16" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.17" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -8911,16 +8911,18 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const rows0 = s.rows.slice().sort((x, y) => at(x.cat) - at(y.cat)); const set = new Set(rows0.map((r) => r.cat));
     const mute = new Set(budLayout(own).mute), kOf = new Map(budItems(own, budLayout(own), budHas(own, m)).map((x) => [x.name, x.k])); const rows = rows0.filter((r) => !mute.has(kOf.get(r.cat))), hid = rows0.filter((r) => mute.has(kOf.get(r.cat)));
     const all = budAll(own, v), rest = all - Object.values(s.use).reduce((x, y) => x + y, 0), un = all - s.used;
-    const none = Object.entries(s.use).filter(([c, x]) => !set.has(c) && x > 0).sort((x, y) => y[1] - x[1]);
+    // 꺼내 두었지만 금액이 빈 항목: '예산 미설정'에 섞지 않고 분류별 예산에 '금액 미설정'으로 보임
+    const blank = budItems(own, budLayout(own), budHas(own, m)).filter((x) => x.show && !set.has(x.name) && !mute.has(x.k)).map((x) => x.name), blk = new Set(blank), blankUse = blank.reduce((x, c) => x + (s.use[c] || 0), 0);
+    const none = Object.entries(s.use).filter(([c, x]) => !set.has(c) && !blk.has(c) && x > 0).sort((x, y) => y[1] - x[1]);
     const recs = (S.budgets || []).filter((x) => (x.own || "") === own).sort((x, y) => (y.start || "").localeCompare(x.start || "") || String(x.cat).localeCompare(String(y.cat)));
     const wait = OM.fixedFor(S, ui.month).filter((x) => !x.recorded && x.f.type === "소비" && (!own || (own === "공동" ? x.f.wallet === "공동" || x.f.scope === "공동" : x.f.wallet === own && x.f.scope !== "공동"))).reduce((x, y) => x + y.f.amount, 0);
     return `${top()}<main>${ptitle("piggy-bank", "예산")}${owns.length > 1 ? `<div class="seg seg3">${owns.map(([k, l]) => `<button data-budown="${k}" class="${own === k ? "on" : ""}" aria-pressed="${own === k}">${l}</button>`).join("")}</div>` : ""}${ro ? roNote() : ""}
       <div class="card budsum"><h3>${budMon(m)} ${budTitle(s)}</h3>${s.has ? `<div class="bsn ${s.left < 0 ? "warn" : ""}"><small>${s.left < 0 ? "초과" : "남음"}</small><b>${won(Math.abs(s.left))}</b></div>${bar(budRate(s.used, s.amt), s.left < 0 ? "warn" : "rose")}<div class="row muted"><span>예산 항목 사용 ${won(s.used)}</span><span>예산 ${won(s.amt)}</span></div><div class="budsplit"><div><span>예산 미설정 지출</span><b>${won(un)}</b></div><div><span>전체 실제 지출</span><b>${won(all)}</b></div></div>` : `<div class="muted">분류별로 한 달에 쓸 금액을 정해 보세요</div>`}
         ${wait && s.has ? `<div class="muted bwait">아직 기록 안 된 고정비 ${won(wait)}은 사용액에 없어요</div>` : ""}
         ${ro ? "" : `<button class="btn" data-act="budEdit">${s.has ? "예산 한 번에 수정" : "예산 정하기"}</button>`}</div>
-      ${rows.length ? `<div class="card"><h3>분류별 예산</h3>${rows.map((r) => `<div class="goal goalbtn"><div class="row"><span>${catNm(r.cat)}</span><span>${won(r.used)} / ${won(r.amount)}</span></div>${bar(budRate(r.used, r.amount), r.used > r.amount ? "warn" : "rose")}<div class="bleft ${r.used > r.amount ? "warn" : ""}">${r.used > r.amount ? `${won(r.used - r.amount)} 초과` : `${won(r.amount - r.used)} 남음`}</div></div>`).join("")}</div>` : ""}
+      ${rows.length || blank.length ? `<div class="card"><h3>분류별 예산</h3>${rows.map((r) => `<div class="goal goalbtn"><div class="row"><span>${catNm(r.cat)}</span><span>${won(r.used)} / ${won(r.amount)}</span></div>${bar(budRate(r.used, r.amount), r.used > r.amount ? "warn" : "rose")}<div class="bleft ${r.used > r.amount ? "warn" : ""}">${r.used > r.amount ? `${won(r.used - r.amount)} 초과` : `${won(r.amount - r.used)} 남음`}</div></div>`).join("")}${blank.map((c) => `<div class="list-item" data-blank="${esc(c)}"><span>${catNm(c)} <small class="muted">금액 미설정</small></span><span class="amt">${won(s.use[c] || 0)} 사용</span></div>`).join("")}</div>` : ""}
       ${hid.length ? `<p class="muted budhid">내 화면에서 숨긴 예산 ${hid.length}개 · 사용 ${won(hid.reduce((x, y) => x + y.used, 0))} / ${won(hid.reduce((x, y) => x + y.amount, 0))} (위 합계에 들어 있어요)</p>` : ""}
-      ${none.length || rest ? `<div class="card"><h3>예산 미설정 <small>${won(un)}</small></h3>${none.map(([c, x]) => `<div class="list-item"><span>${catNm(c)}</span><span class="amt">${won(x)} 사용</span></div>`).join("")}${rest ? `<div class="list-item"><span class="muted">분류를 볼 수 없는 지출</span><span class="amt">${won(rest)} 사용</span></div>` : ""}</div>` : ""}
+      ${none.length || rest ? `<div class="card"><h3>예산 미설정 <small>${won(un - blankUse)}</small></h3>${none.map(([c, x]) => `<div class="list-item"><span>${catNm(c)}</span><span class="amt">${won(x)} 사용</span></div>`).join("")}${rest ? `<div class="list-item"><span class="muted">분류를 볼 수 없는 지출</span><span class="amt">${won(rest)} 사용</span></div>` : ""}</div>` : ""}
       ${recs.length ? `<details class="card flat ifold" data-fold="budHist" ${ui.budHist ? "open" : ""}><summary><b>예산 기록</b> <small>${recs.length}건</small></summary>${recs.map((x) => `<div class="list-item"><span>${esc(x.cat)} ${OM.budgetError(x) ? st(OM.budgetError(x)) : ""}<small class="muted bper">${x.start ? esc(x.start.replace("-", ".")) : "처음"}${x.end === x.start && x.start ? "만" : ` ~ ${esc((x.end || "").replace("-", "."))}`}</small></span><span class="amt">${x.off ? "미설정" : won(x.amount)}${OM.budgetError(x) && !ro && x.id ? ` <button class="link" data-act="budDel" data-id="${esc(x.id)}">지우기</button>` : ""}</span></div>`).join("")}</details>` : ""}
       <label class="card checkrow budsw"><input type="checkbox" data-budsplit="1" ${budSplit() ? "checked" : ""}><span>공동·개인 예산 따로 보기<small>내 화면에만 적용되고, 개인 예산은 나만 봐요</small></span></label></main>`;
   }
@@ -9028,12 +9030,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const own = d.own === me() ? me() : "shared", ids = {}; let S2 = S;
     for (const n of d.add) { const r = OM.addCat(S2, me(), { name: n, kind: "지출" }, own); if (!r.ok) { $("#err").textContent = `${n}: ${r.err}`; return; } S2 = { ...S2, catDefs: r.catDefs }; ids["new:" + n] = r.item.id; }
     const fix = (l) => l.map((k) => ids[k] || k).filter((k) => !/^(n|new):/.test(k)); const L = { order: fix(d.L.order), on: fix(d.L.on), mute: fix(d.L.mute) };
-    const moved = JSON.stringify(L) !== JSON.stringify(budLayout(d.own));
+    const budLayout0 = budLayout(d.own), moved = JSON.stringify(L) !== JSON.stringify(budLayout0);
     const r = OM.applyBudgets(S, { month: d.month, mode: d.mode, own: d.own, values, id: uid });
     if (!r.changed.length && !moved && !d.add.length) { closeSheet(); return toast("바뀐 내용이 없어요"); }
     if (d.add.length) S.catDefs = S2.catDefs;
     if (moved) { const k = me(), p = S.profile[k]; S.profile = { ...S.profile, [k]: { ...p, budList: { ...(p.budList || {}), [budLKey(d.own)]: L } } }; }
-    S.budgets = r.budgets; ui.keepScroll = true; closeSheet(); save(r.changed.length ? `${+d.month.slice(5)}월${d.mode === "only" ? "만" : "부터"} 예산 ${r.changed.length}개를 저장했어요` : "예산 항목을 저장했어요");
+    const was = new Set(budLayout0.on), nowR = OM.budgetRecs({ budgets: r.budgets }, d.month, d.own), empty = budShown().filter((x) => (d.L.on.includes(x.k) && !was.has(x.k) || d.add.includes(x.name)) && !(nowR[x.name] && !nowR[x.name].off)).map((x) => x.name);
+    S.budgets = r.budgets; ui.keepScroll = true; closeSheet(); save(empty.length ? `저장했어요. ${empty.join("·")} 금액이 비어 있어요` : r.changed.length ? `${+d.month.slice(5)}월${d.mode === "only" ? "만" : "부터"} 예산 ${r.changed.length}개를 저장했어요` : "예산 항목을 저장했어요");
   }
 
   // ------------------------------------------------------------ 고정비: 반복해서 실제로 나가는 돈. 기록해야 거래(소비·예산 사용액)가 됨
