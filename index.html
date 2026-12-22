@@ -1740,6 +1740,10 @@ html:has(>body>.drawer-bg),html:has(>body>.sheet-bg){overflow:hidden}.drawer-bg,
 /* 켜는 중 화면: 그림·이름·문구를 세로 가운데에(휴대폰이 먼저 띄우는 앱 아이콘 자리와 이어지게) */
 .login.mid{min-height:100vh;min-height:100dvh;box-sizing:border-box;margin-top:0!important;margin-bottom:0!important;padding-top:24px!important;padding-bottom:calc(24px + 4vh)!important;display:flex;flex-direction:column;justify-content:center;align-items:center}.login.mid>.btn{width:100%}
 #app:has(>.login.mid),body:has(>#app>.login.mid){padding-top:0;padding-bottom:0}
+/* v0.15 일정만 적기 */
+.dayp .two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.ptm{font-weight:600;color:var(--k-text)}
+.pmemo{display:block;margin-top:3px;font-size:var(--k-f2);color:var(--k-text2);white-space:pre-line;overflow-wrap:anywhere}
+#evM{font-size:16px;line-height:1.5}.evtime input{width:auto;min-width:120px;flex:none;text-align:right}.evmoney{display:block;min-height:44px;margin:0 0 4px;text-align:left}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7362,7 +7366,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY;
 
 
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.16.0" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.16.1" };
   //  v0.12.2 효선님이 정한 브랜드 그림: 아이콘(쀼 글자)은 로고 자리에, 집 안의 두 사람은 로그인 화면에만(v0.12.3)
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="bk-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF8EF"/><stop offset="1" stop-color="#FFE9DF"/></linearGradient><linearGradient id="bk-home" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFE5D7"/><stop offset="1" stop-color="#FFD7CE"/></linearGradient><linearGradient id="bk-mark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F18B76"/><stop offset="1" stop-color="#DA6664"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#bk-bg)"/><path d="M127 441 472 166Q512 135 552 166L897 441Q920 460 920 491V757Q920 846 831 846H193Q104 846 104 757V491Q104 460 127 441Z" fill="url(#bk-home)"/><g fill="url(#bk-mark)"><path d="M248 351Q248 322 277 322Q306 322 306 351V402H424V351Q424 322 453 322Q482 322 482 351V535Q482 604 413 604H317Q248 604 248 535Z"/><path d="M542 351Q542 322 571 322Q600 322 600 351V402H718V351Q718 322 747 322Q776 322 776 351V535Q776 604 707 604H611Q542 604 542 535Z"/><path d="M259 659Q259 630 288 630H736Q765 630 765 659Q765 688 736 688H649V757Q649 786 620 786Q591 786 591 757V688H433V757Q433 786 404 786Q375 786 375 757V688H288Q259 688 259 659Z"/></g><rect x="306" y="459" width="118" height="87" rx="25" fill="#FFF5EA"/><rect x="600" y="459" width="118" height="87" rx="25" fill="#FFF5EA"/><g fill="#87514E"><circle cx="337" cy="493" r="7"/><circle cx="393" cy="493" r="7"/><circle cx="631" cy="493" r="7"/><circle cx="687" cy="493" r="7"/></g><g fill="none" stroke="#87514E" stroke-width="5.5" stroke-linecap="round"><path d="M357 507Q365 516 373 507"/><path d="M651 507Q659 516 667 507"/></g><path d="M512 312C504 307 475 289 475 269C475 253 487 244 500 249Q508 252 512 260Q516 252 524 249C537 244 549 253 549 269C549 289 520 307 512 312Z" fill="url(#bk-mark)"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
@@ -7987,12 +7991,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const planAmt = (o) => (o.mat ? (o.mat.amount != null ? won(o.mat.amount) : "") : o.cardBill ? won(o.amount) : o.lease ? (o.lease.amount ? won(Math.abs(o.lease.amount)) : "") : o.house ? (o.item ? won(o.item.amount) : "") : o.anniv ? "" : o.fixed ? won(o.fixed.amount) : o.p.amount ? won(o.p.amount) : "");
   function planIcon(o) { if (o.mat) return "⟦piggy-bank⟧"; if (o.cardBill) return "⟦credit-card⟧"; if (o.house) return o.moveIn || o.lease ? "⟦key-round⟧" : "⟦building-2⟧"; if (o.anniv) return "⟦gem⟧"; if (o.fixed) return "⟦pin⟧"; const k = o.p.kind; return { 월급: "⟦briefcase⟧", "카드 결제일": "⟦credit-card⟧", 보험료: "⟦shield⟧", "적금 납입": "⟦sprout⟧", "대출 상환": "⟦landmark⟧", 공과금: "⟦receipt⟧", 생일: "⟦cake⟧", 데이트: "⟦heart⟧", 결혼기념일: "⟦gem⟧" }[k] || (o.money ? "⟦calendar-days⟧" : "⟦heart⟧"); }
   function planTitle(o) { if (o.mat) return `${o.mat.a.name || "예금·적금"} 만기`; if (o.cardBill) return `${cardName(o.cardBill)} 카드값 (${+o.bill.month.slice(5)}월 청구)`; if (o.lease) return `${o.house.name || "지금 사는 곳"} ${o.lease.title}`; if (o.house) return o.moveIn ? `${o.house.name || "새 집"} 입주 예정` : `${o.house.name || "분양"} ${o.item.label || "납부"}`; if (o.anniv) return o.title; if (o.fixed) return `${o.fixed.name} (고정비)`; return o.p.redacted ? "⟦lock⟧ 비공개 일정" : o.p.title; }
+  const planTime = (o) => (o.p && !o.p.redacted && !o.p.amount && o.p.time) || "";
+  const timeL = (t) => (t ? `${+t.slice(0, 2) < 12 ? "오전" : "오후"} ${+t.slice(0, 2) % 12 || 12}:${t.slice(3)}` : "");
   // 달력 자료: 계산은 OM.calendarMonth 그대로, 만기 있는 예금·적금은 보기용 일정으로만 더함(합계에 넣지 않음)
   function calData(month) {
     const f = ui.calFilter || "all"; const c = OM.calendarMonth(S, month, me(), f);
     const keep = (o) => f === "all" || (f === "me" && o === me()) || (f === "partner" && o === other()) || (f === "joint" && o === "공동");
     OM.latestAssets(S).forEach((a) => { const x = !a.redacted && keep(a.owner) && OM.matInfo(S, a, todayStr()); if (!x || x.due.slice(0, 7) !== month) return;
       const D = c.days.find((q) => q.date === x.due); if (D) D.plans.push({ mat: x, date: x.due, key: "MT|" + a.id, done: !!x.done, money: false }); });
+    c.days.forEach((D) => D.plans.sort((a, b) => planTime(a).localeCompare(planTime(b))));      // 시간을 적은 일정은 시간순으로 뒤에
     return c;
   }
   // 달력 칸에 넣는 짧은 이름
@@ -8042,23 +8049,24 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     else if (o.done) act = `<button class="chip ok" data-edit="${esc(o.tx.id)}">✓ 기록됨</button>`;
     else if (o.fixed) act = `<button class="chip" data-act="fixedOne" data-fid="${esc(o.fixed.id)}">기록하기</button>`;
     else if (o.p && !o.p.redacted && o.money) act = `<button class="chip on" data-act="planRec" data-pid="${esc(o.p.id)}" data-date="${o.date}">기록하기</button>${o.p.owner !== other() ? `<button class="chip" data-act="planSkip" data-pid="${esc(o.p.id)}" data-date="${o.date}">이번만 건너뛰기</button>` : ""}`;
+    else if (o.p && !o.p.redacted && o.p.owner !== other() && (o.p.repeat || "none") !== "none") act = `<button class="chip" data-act="planSkip" data-pid="${esc(o.p.id)}" data-date="${o.date}">이번만 빼기</button>`;
     const editable = o.p && !o.p.redacted && o.p.owner !== other(), own = planOwner(o), who = o.anniv ? "J" : WHO_CLS(own);
     const tag = o.done ? "완료" : o.mat || (o.lease && /만기/.test(o.lease.title)) ? "만기" : o.money ? "예정" : "일정";
     return `<div class="pl ${o.done ? "done" : ""}">${withDate ? `<span class="pd"><b>${+o.date.slice(8)}</b><small>${WK[dowOf(o.date)]}</small></span>` : `<span class="ic">${planIcon(o)}</span>`}<span class="mid"><b>${esc(planTitle(o))}</b>
-      <small><span class="ptag ${tag === "만기" ? "m" : ""}">${tag}</span> <span class="who ${who}">${o.anniv ? "우리 둘" : esc(nm(own))}</span>${o.p && o.p.repeat && o.p.repeat !== "none" ? " · " + { weekly: "매주", monthly: "매월", yearly: "매년" }[o.p.repeat] : ""}${o.p && o.p.vis && o.p.vis !== "all" && !o.p.redacted ? " · " + VIS_ICON[o.p.vis] : ""}</small>
+      <small>${planTime(o) ? `<span class="ptm">${timeL(planTime(o))}</span> ` : ""}<span class="ptag ${tag === "만기" ? "m" : ""}">${tag}</span> <span class="who ${who}">${o.anniv ? "우리 둘" : esc(nm(own))}</span>${o.p && o.p.repeat && o.p.repeat !== "none" ? " · " + { weekly: "매주", monthly: "매월", yearly: "매년" }[o.p.repeat] : ""}${o.p && o.p.vis && o.p.vis !== "all" && !o.p.redacted ? " · " + VIS_ICON[o.p.vis] : ""}</small>${o.p && !o.p.redacted && o.p.memo ? `<span class="pmemo">${esc(o.p.memo)}</span>` : ""}
       <span class="acts">${act}${editable ? `<button class="chip" data-form="plans" data-idx="${S.plans.indexOf(o.p)}">수정</button>` : ""}</span></span><span class="amt">${planAmt(o)}</span></div>`;
   }
   function calDayPanel(D) {
     const n = D.tx.filter((t) => !OM.txError(t) && (OM.netSpend(t) || t.type === "수입")).length;
-    return `<div class="card dayp"><h3>${dayL(D.date)}<button class="link" data-act="planAdd" data-date="${D.date}">일정 추가 ＋</button></h3>
+    return `<div class="card dayp"><h3>${dayL(D.date)}</h3>
       <div class="sub-h"><span>실제 거래 ${D.tx.length}건</span>${n ? `<span>${D.income ? `수입 ${won(D.income)}` : ""}${D.income && D.spend ? " · " : ""}${D.spend ? `순지출 ${won(D.spend)}` : ""}</span>` : ""}</div>${D.tx.map(txRow).join("") || `<div class="muted">이날 기록한 거래가 없어요</div>`}
-      ${D.plans.length ? `<div class="sub-h sp"><span>예정 일정 ${D.plans.length}건</span></div>${D.plans.map((o) => planRow(o)).join("")}` : ""}
-      <button class="btn sub" data-act="calAdd" data-date="${D.date}">＋ 이 날 거래 추가</button></div>`;
+      ${D.plans.length ? `<div class="sub-h sp"><span>일정 ${D.plans.length}건</span></div>${D.plans.map((o) => planRow(o)).join("")}` : ""}
+      <div class="two2"><button class="btn sub" data-act="planAdd" data-date="${D.date}">＋ 일정만 적기</button><button class="btn sub" data-act="calAdd" data-date="${D.date}">＋ 거래 추가</button></div></div>`;
   }
   function calPlans(c, sel) {
     const L = c.days.flatMap((D) => D.plans);
     return `<div class="plist">${L.map((o) => `<div class="card flat">${planRow(o, true)}</div>`).join("") || `<div class="card flat empty">이 달에는 일정이 없어요</div>`}</div>
-      <button class="btn sub" data-act="planAdd" data-date="${sel || ui.month + "-01"}">＋ 새 일정 등록</button>
+      <button class="btn sub" data-act="planAdd" data-date="${sel || ui.month + "-01"}">＋ 일정만 적기</button>
       <p class="note keep">일정만 보여요 · 실제 거래는 거래 목록에서 확인해요</p>${scopeNote("달력")}`;
   }
   // 홈: 앞으로 7일 예정 (기록 안 된 것만)
@@ -8066,11 +8074,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const t = todayStr(), end = shiftDay(t, 7); const out = [];
     for (const m of [t.slice(0, 7), OM.nextMonth(t.slice(0, 7))]) {
       const c = OM.calendarMonth(S, m, me(), "all");
-      c.days.forEach((D) => { if (D.date >= t && D.date <= end) D.plans.filter((o) => !o.done).forEach((o) => out.push(o)); });
+      c.days.forEach((D) => { if (D.date >= t && D.date <= end) D.plans.filter((o) => !o.done).sort((a, b) => planTime(a).localeCompare(planTime(b))).forEach((o) => out.push(o)); });
     }
     if (!out.length) return "";
     const dl = (d) => { const n = OM.dateDiff(t, d); return `${+d.slice(5, 7)}월 ${+d.slice(8)}일 · ${n === 0 ? "오늘" : n === 1 ? "내일" : n + "일 뒤"}`; };
-    return `<div class="card upc"><h3>다가오는 일정 <button class="link" data-act="openCal">달력 ›</button></h3>${out.slice(0, 5).map((o) => `<button class="list-item upr" data-act="openCal" data-date="${o.date}"><span class="ic">${planIcon(o)}</span><span class="mid"><b>${esc(planTitle(o))}</b><small>${dl(o.date)}</small></span><span class="amt">${planAmt(o)}</span></button>`).join("")}</div>`;
+    return `<div class="card upc"><h3>다가오는 일정 <button class="link" data-act="openCal">달력 ›</button></h3>${out.slice(0, 5).map((o) => `<button class="list-item upr" data-act="openCal" data-date="${o.date}"><span class="ic">${planIcon(o)}</span><span class="mid"><b>${esc(planTitle(o))}</b><small>${dl(o.date)}${planTime(o) ? " · " + timeL(planTime(o)) : ""}</small></span><span class="amt">${planAmt(o)}</span></button>`).join("")}</div>`;
   }
   // v0.6 거래 목록: 금융앱형 2줄 (1행 가맹점·금액 / 2행 분류 · 결제수단 · 사람), 메모·입력자는 상세에서
   function txRow(t) {
@@ -9286,9 +9294,58 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const orig = idx != null ? list[idx] : null;
     if (kind === "plans" && orig && (orig.redacted || orig.owner === other())) return toast(orig.redacted ? "배우자가 금액만 공개한 일정이에요" : `${nm(orig.owner)}님 일정은 ${nm(orig.owner)}님만 고칠 수 있어요`);
     if (jointRO() && (kind === "monthSettings" || (kind === "fixed" && orig && orig.wallet === "공동"))) return roToast();
+    if (kind === "plans" && orig && !orig.amount && !OM.MONEY_KIND_TYPE[orig.kind]) return openEv(orig);
     const r = orig ? JSON.parse(JSON.stringify(orig)) : F.blank();
     draft = { kind: "form", form: kind, idx, orig, rec: r, delArm: false };
     sheet(formSheet());
+  }
+  // v0.15 일정만 적기: 예정 일정(S.plans)과 같은 기록이고 금액이 없어 합계·예정 출금에 들어가지 않는다. 공개 범위·배우자 보호·반복 규칙도 그대로
+  const EV_KINDS = [["기타 일정", "일정"], ["데이트", "데이트"], ["생일", "생일"], ["결혼기념일", "기념일"]];
+  function openEv(orig, date) {
+    if (orig && orig.owner === "공동" && jointRO()) return roToast();
+    const rec = orig ? JSON.parse(JSON.stringify(orig)) : { id: "PL" + uid().slice(0, 6).toUpperCase(), title: "", kind: "기타 일정", amount: null, wallet: me(), owner: me(), scope: "개인", vis: S.profile[me()].defVis || "all", start: date || ui.calDay || todayStr(), repeat: "none", lastDay: false };
+    draft = { kind: "ev", id: orig ? orig.id : null, orig: orig || null, rec, delArm: false }; sheet(evSheet());
+  }
+  function evSheet() {
+    const r = draft.rec, rep = r.repeat || "none", kinds = EV_KINDS.some(([k]) => k === r.kind) ? EV_KINDS : [...EV_KINDS, [r.kind, r.kind]];
+    const who = jointRO() ? [[me(), nm(me())]] : [[me(), nm(me())], ["공동", "우리 둘"]];
+    return `<h2>${draft.id ? "일정 수정" : "일정만 적기"}<button data-act="close">✕</button></h2>
+      <div class="f"><label for="evT">일정</label><input id="evT" maxlength="40" value="${esc(r.title || "")}" placeholder="예: 병원 예약, 부모님 댁" autocomplete="off"></div>
+      <div class="chips wrap" role="group" aria-label="종류">${kinds.map(([k, l]) => `<button class="chip ${k === r.kind ? "on" : ""}" data-evk="${esc(k)}" aria-pressed="${k === r.kind}">${esc(l)}</button>`).join("")}</div>
+      <div class="f"><label for="evD">날짜</label><input type="date" id="evD" value="${esc(r.start || "")}"${rep === "yearly" ? ' min="1900-01-01"' : ""}></div>
+      <div class="f k-row evtime"><label for="evH">시간 (선택)</label><input type="time" id="evH" value="${esc(r.time || "")}"></div>
+      <div class="f"><label for="evR">반복</label><select id="evR">${[["none", "한 번"], ["weekly", "매주"], ["monthly", "매월"], ["yearly", "매년"]].map(([v, l]) => `<option value="${v}" ${v === rep ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      ${rep !== "none" ? `<div class="f"><label for="evU">반복 종료일 (선택)</label><input type="date" id="evU" value="${esc(r.until || "")}"></div>` : ""}
+      ${who.length > 1 ? `<div class="f"><label>누구 일정</label><div class="seg">${who.map(([v, l]) => `<button class="${v === r.owner ? "on" : ""}" data-evo="${v}" aria-pressed="${v === r.owner}">${esc(l)}</button>`).join("")}</div></div>` : ""}
+      ${r.owner === "공동" ? "" : visField(r.vis, (v) => `data-evv="${v}"`, { amount: "날짜만", sub: "배우자 달력에 '비공개 일정'이라고만 보이고 이름·시간·메모는 숨겨요" })}
+      <div class="f"><label for="evM">메모 (선택)</label><textarea id="evM" rows="2" maxlength="300">${esc(r.memo || "")}</textarea></div>
+      <button class="link evmoney" data-act="evMoney">월급·보험료처럼 금액이 있는 예정으로 적기 ›</button>
+      <div id="err" class="warn"></div>
+      <button class="btn" data-act="evSave">저장</button>
+      ${draft.id ? `<button class="btn danger" data-act="evDel">${draft.delArm ? "한 번 더 누르면 삭제돼요" : "삭제"}</button>` : ""}`;
+  }
+  function evRead() {
+    const r = draft.rec, v = (i) => { const e = $("#" + i); return e ? e.value : undefined; };
+    r.title = (v("evT") || "").trim(); r.start = v("evD") || ""; r.time = v("evH") || ""; r.repeat = v("evR") || "none"; r.memo = (v("evM") || "").trim(); const u = v("evU"); if (u !== undefined) r.until = u;
+    return r;
+  }
+  function evSave() {
+    const r = { ...evRead() }; r.amount = null; r.wallet = r.owner; r.scope = r.owner === "공동" ? "공동" : r.scope === "공동" ? "개인" : r.scope || "개인";
+    ["type", "category", "means"].forEach((k) => delete r[k]); ["time", "memo", "until"].forEach((k) => { if (!r[k]) delete r[k]; }); if (r.repeat === "none") delete r.until; if (r.repeat !== "monthly") r.lastDay = false; if (r.owner === "공동" || r.vis === "all") delete r.vis;
+    const e = FORMS.plans.check(r); if (e) { $("#err").textContent = e; if (/이름/.test(e)) $("#evT").focus(); return; }
+    if (draft.id && !S.plans.some((x) => x.id === draft.id)) { $("#err").textContent = "그사이 지워진 일정이에요. 닫고 새로 적어 주세요"; return; }
+    S.plans = draft.id ? S.plans.map((x) => (x.id === draft.id ? r : x)) : [...S.plans, r];
+    if (ui.tab === "tx" && !(draft.id && r.repeat !== "none") && OM.validDate(r.start) && (!draft.id || r.start !== draft.orig.start)) { ui.calDay = r.start; ui.month = r.start.slice(0, 7); }
+    ui.keepScroll = true; closeSheet(); save("일정을 저장했어요");
+  }
+  function evDel() {
+    if (!draft.delArm) { evRead(); draft.delArm = true; return sheet(evSheet()); }
+    const id = draft.id; S.plans = S.plans.filter((x) => x.id !== id); ui.keepScroll = true; closeSheet(); save("일정을 지웠어요");
+  }
+  // 적던 내용을 들고 금액 있는 예정(기존 입력 창)으로
+  function evMoney() {
+    const r = evRead(), i = draft.id ? S.plans.findIndex((x) => x.id === draft.id) : -1; const b = FORMS.plans.blank();
+    draft = { kind: "form", form: "plans", idx: i < 0 ? null : i, orig: i < 0 ? null : S.plans[i], rec: { ...b, ...r, kind: r.kind === "기타 일정" ? b.kind : r.kind, wallet: r.owner }, delArm: false }; sheet(formSheet(), { swap: "fwd" });
   }
   function fieldHTML(f, r) {
     const [k, label0, type, opts, ph] = f; const label = label0.replace(/^([AB]) /, (_, o) => nm(o) + " "); const v = r[k]; const id = "f_" + k;
@@ -11914,6 +11971,7 @@ ${menuHTML()}</aside>`;
     if (ds.catkind) { ui.catKind = ds.catkind; return render(); }
     if (ds.catedit) return openCat(ds.catedit);
     if (ds.catop) { const r = ds.catop === "up" || ds.catop === "down" ? OM.moveCat(S, me(), ds.id, ds.catop === "up" ? -1 : 1) : ds.catop === "pin" ? OM.updateCat(S, me(), ds.id, { pinned: !(OM.catList(S, me(), null, { all: true }).find((x) => x.id === ds.id) || {}).pinned }) : OM.updateCat(S, me(), ds.id, { off: false }); ui.keepScroll = true; return catApply(r, ds.catop === "on" ? "다시 쓸 수 있어요" : "바꿨어요"); }
+    if (draft && draft.kind === "ev" && (ds.evk || ds.evo || ds.evv)) { const r = evRead(); if (ds.evk) { r.kind = ds.evk; if (/^(생일|결혼기념일)$/.test(ds.evk) && r.repeat === "none") r.repeat = "yearly"; } if (ds.evo) r.owner = ds.evo; if (ds.evv) r.vis = ds.evv; return sheet(evSheet()); }
     if (ds.catf && draft && draft.kind === "cat") { readCat(); draft[ds.catf] = ds.val; return sheet(catSheet()); }
     if (ds.tab5) { ui[ds.tab5] = ds.val; ui.keepScroll = true; return render(); }
     if (ds.hshort) { const d = hdraft(); const l = ds.hshort; let nx = d.shorts.includes(l) ? d.shorts.filter((x) => x !== l) : [...d.shorts, l];
@@ -12063,7 +12121,10 @@ ${menuHTML()}</aside>`;
       case "aAllow": { readAssetDraft(); draft.purpose = draft.purpose === "용돈" ? undefined : "용돈"; if (draft.purpose === "용돈" && draft.isNew) draft.vis = "private"; return sheet(assetSheet()); }
       case "addAcct5": { openAsset(null); Object.assign(draft, { category: ui.payTab === "공동" ? "공동통장" : "예금", owner: ui.payTab === "공동" ? "공동" : me(), acct: true }); return sheet(assetSheet()); }
       case "setDefMeans": { readDraft(); const pf = S.profile[me()]; S.profile = { ...S.profile, [me()]: { ...pf, defaultMeans: { ...(pf.defaultMeans || {}), spend: draft.means } } }; save("기본 결제수단으로 정했어요"); return sheet(txSheet()); }
-      case "planAdd": ui.calDay = ds.date; return openForm("plans", null);
+      case "planAdd": ui.calDay = ds.date; return openEv(null, ds.date);
+      case "evSave": return evSave();
+      case "evDel": return evDel();
+      case "evMoney": return evMoney();
       case "planRec": { const pl = S.plans.find((x) => x.id === ds.pid); if (!pl) return;
         openTx(null); Object.assign(draft, { date: ds.date, type: pl.type || OM.MONEY_KIND_TYPE[pl.kind] || "소비", wallet: pl.wallet || me(), scope: pl.wallet === "공동" ? "공동" : pl.scope || "개인", category: pl.category || "", amount: pl.amount, merchant: "", memo: pl.title, planKey: pl.id + "|" + ds.date, vis: pl.vis || "all" }); v5sync(draft);
         if (pl.means) { if ((pl.type || "") === "수입") draft.into = pl.means; else if (draft.k === "지출") draft.means = pl.means; else draft.from = pl.means; }
@@ -12223,6 +12284,8 @@ ${menuHTML()}</aside>`;
   document.addEventListener("change", (e) => {
     const t = e.target;
     if (draft && draft.kind === "card" && ["cPay", "cCyc", "cLag"].includes(t.id)) { const p = $("#cPrev"); if (p) { p.innerHTML = cardSchedule(readCard()); hydrate(p); } return; }
+    if (t.id === "evT" && $("#err")) $("#err").textContent = "";
+    if (t.id === "evR" && draft && draft.kind === "ev") { evRead(); return sheet(evSheet()); }
     if (t.id === "budM" && draft && draft.kind === "bud") { if (OM.validMonth(t.value)) { draft.month = t.value; if (t.value < budNow()) draft.mode = "only"; } sheet(budSheet()); return; }
     if (t.dataset.budsplit) { const k = me(); S.profile = { ...S.profile, [k]: { ...S.profile[k], budSplit: t.checked } }; ui.keepScroll = true; return save(); }
     if (draft && draft.kind === "acquire" && ["aq_date", "aq_value", "aq_loan", "aq_self"].includes(t.id)) { acqRead(); sheet(acquireSheet()); return; }   // v0.8.2 자금 대조 바로 갱신
@@ -12371,7 +12434,7 @@ ${menuHTML()}</aside>`;
   // ---- 날짜·연월. 말일·윤년은 달력 자체가 맞추고, 고를 수 있는 범위는 원본 칸의 min·max와 앱 규칙(2000~2099년)을 따름
   const kWk = "일월화수목금토"; const kDim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
   const kDay = (s) => (s ? `${s.slice(0, 4)}.${+s.slice(5, 7)}.${+s.slice(8)} (${kWk[new Date(s + "T00:00:00Z").getUTCDay()]})` : "");
-  const K_NEED = /^(date|rdate|adjDate|budM|iFirst|lv_month|al_month|cStartM|impMonth|stDate|opDate|bStart|aq_date|lm_d|mr_d|lr_from|lr_to|m_date|ievDate|pFrom|pTo|f_month)$/;
+  const K_NEED = /^(date|rdate|adjDate|budM|iFirst|lv_month|al_month|cStartM|impMonth|stDate|opDate|bStart|aq_date|lm_d|mr_d|lr_from|lr_to|m_date|ievDate|evD|pFrom|pTo|f_month)$/;
   function kDate(el, monthOnly) {
     const title = kLabelOf(el), key = kKey(el), t0 = todayStr(), cur = el.value, min = el.min || (monthOnly ? "2000-01" : "2000-01-01"), max = el.max || (monthOnly ? "2099-12" : "2099-12-31");
     let base = cur || (monthOnly ? t0.slice(0, 7) : t0); let y = +base.slice(0, 4), m = +base.slice(5, 7), view = monthOnly ? "m" : "d"; const P2 = (n) => String(n).padStart(2, "0");
