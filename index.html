@@ -3756,12 +3756,24 @@ div.goalbtn:first-of-type{border-top:0}div.list-item:active{opacity:1}
 
   // ------------------------------------------------------------ 공개 범위: 카드·할부도 거래와 같은 규칙(서버 RLS와 같음)
   const baseView = OM.viewFor, baseMerge = OM.mergeView;
+  // v0.9.14: 카드·할부·거래의 공개 범위를 한 곳에서 판정(0 전체 · 1 금액만 · 2 나만 보기). 목록·기간 합계·서버 전송이 모두 이 값을 씀
+  //  셋 중 가장 좁은 범위. 공동 지출·배우자 송금은 항상 전체 공개(예전 규칙 그대로)
+  function visEff(st) {
+    const R = { all: 0, amount: 1, private: 2 }, of = (x) => R[(x && x.vis) || "all"] || 0;
+    const cards = new Map((st.cards || []).map((c) => [c.id, c])), insts = new Map((st.installments || []).map((i) => [i.id, i]));
+    const card = (id, owner) => { const c = id && cards.get(id); return c && c.owner !== "공동" && c.owner === owner ? of(c) : 0; };
+    const buy = new Map();      // 할부 구매 거래를 좁게 정했으면 할부도 같이(할부에 가게 이름·금액이 있음)
+    for (const t of st.tx || []) if (t.instId && t.type === "소비" && OM.visAllowedTx({ ...t, vis: "amount" })) buy.set(t.instId, Math.max(buy.get(t.instId) || 0, of(t)));
+    const inst = (id, owner) => { const i = id && insts.get(id); return i && i.owner !== "공동" && i.owner === owner ? Math.max(of(i), card(i.cardId, owner), buy.get(i.id) || 0) : 0; };
+    const tx = (t) => (OM.visAllowedTx({ ...t, vis: "amount" }) ? Math.max(of(t), card(t.cardId, t.wallet), inst(t.instId, t.wallet)) : 0);
+    return { card, inst, tx };
+  }
   function viewFor(st, viewer) {
     const v = baseView(st, viewer); const other = viewer === "A" ? "B" : viewer === "B" ? "A" : null;
     if (!other) return v;
     // 부모(카드) → 자식(할부) → 손자(거래)로 공개 범위를 물려줌: 셋 중 가장 좁은 범위를 적용
-    const R = { all: 0, amount: 1, private: 2 }, N = ["all", "amount", "private"];
-    const cardEff = new Map((st.cards || []).map((c) => [c.id, c.owner === other ? R[c.vis || "all"] || 0 : 0]));
+    const V = visEff(st);
+    const cardEff = new Map((st.cards || []).map((c) => [c.id, V.card(c.id, other)]));
     v.cards = [];
     for (const c of st.cards || []) {
       const e = cardEff.get(c.id);
@@ -3769,7 +3781,7 @@ div.goalbtn:first-of-type{border-top:0}div.list-item:active{opacity:1}
       else if (e === 1) v.cards.push({ id: c.id, owner: c.owner, name: "비공개 카드", issuer: "", payDay: c.payDay, vis: "amount", redacted: true });
     }
     const instEff = new Map();
-    for (const i of st.installments || []) instEff.set(i.id, i.owner === other ? Math.max(R[i.vis || "all"] || 0, cardEff.get(i.cardId) || 0) : 0);
+    for (const i of st.installments || []) instEff.set(i.id, V.inst(i.id, other));
     v.installments = [];
     for (const i of st.installments || []) {
       const e = instEff.get(i.id);
@@ -3786,7 +3798,7 @@ div.goalbtn:first-of-type{border-top:0}div.list-item:active{opacity:1}
       if (!OM.visAllowedTx({ ...t, vis: "amount" })) {        // 공동 지출·배우자 송금은 항상 공개 → 연결된 비공개 카드·할부 정보만 떼어 냄
         const x = { ...vt }; if (ce >= 2) delete x.cardId; if (ie >= 1) delete x.instId; out.push(x); continue;
       }
-      const e = Math.max(R[t.vis || "all"] || 0, ce, ie);
+      const e = V.tx(t);
       if (e >= 2) continue;
       if (e === 1) out.push(vt.redacted ? vt : { id: t.id, date: t.date, type: t.type, wallet: t.wallet, scope: t.scope, amount: t.amount, category: ["소비", "환불", "대출이자"].includes(t.type) ? "비공개" : null,
         merchant: "", memo: "", vis: "amount", redacted: true, createdBy: t.createdBy, rev: t.rev });
@@ -3945,7 +3957,7 @@ div.goalbtn:first-of-type{border-top:0}div.list-item:active{opacity:1}
     if (/[,\t]/.test(t.slice(0, 2000))) return parseCSV(t.includes("\t") && !t.slice(0, 500).includes(",") ? t.replace(/\t/g, ",") : t);
     throw new Error("이 .xls 파일 형식은 읽지 못했어요. 엑셀에서 .xlsx나 CSV로 저장해 주세요");
   }
-  Object.assign(OM, { cardCycleText, cardAt, cardWithHistory, payAlloc, undoPreview, markKey, inBase, baseUnsure, acctBase, cardVisConflict, cardError, instError, instSchedule, instAt, instDue, instOverview, feeKnown, instPurchaseTx, instEvent, cardBill, categoryStatsBill,
+  Object.assign(OM, { cardCycleText, cardAt, cardWithHistory, payAlloc, undoPreview, visEff, markKey, inBase, baseUnsure, acctBase, cardVisConflict, cardError, instError, instSchedule, instAt, instDue, instOverview, feeKnown, instPurchaseTx, instEvent, cardBill, categoryStatsBill,
     PROFILES, parseCSV, detectProfile, normalizeStatement, suggestCategory, planImport, countPlan, sumPlan, applyImport, applyUpdates, undoImport, readXlsx, readXls, readHtmlTable, toDate, toInt,
     accountBalance, CCY, setFx, fxLatest, rateAt, rateFor, fxRound, fxOk, fxBase, toWon, fmtFx, fxRateText, fxFlow, accountCardError, billMonthOf, profileFromMap, reconcile, toIntStrict: toInt, instPayDate, expectedBalance, flowOf, startError, viewFor, mergeView, addM });
   if (OM.LIST_KEYS && !OM.LIST_KEYS.includes("cards")) OM.LIST_KEYS.push("cards", "installments", "imports", "openings", "balanceAdj");
@@ -6121,9 +6133,9 @@ div.goalbtn:first-of-type{border-top:0}div.list-item:active{opacity:1}
       const ks = Object.keys(t.fcy); if (ks.every((k) => okId.has(k))) return t;
       const { fcy, fcyAuto, ...r } = t; const f = Object.fromEntries(ks.filter((k) => okId.has(k)).map((k) => [k, fcy[k]])); return Object.keys(f).length ? { ...r, fcy: f, ...(fcyAuto ? { fcyAuto } : {}) } : r;
     });
-    const sums = new Map();
-    for (const t of st.tx || []) {
-      if (t.wallet !== other || (t.vis || "all") !== "amount" || OM.txError(t) || t.date > today) continue;
+    const sums = new Map(); const s0 = OM.withDefaults(st), V = OM.visEff(s0);      // v0.9.14: 목록과 같은 판정(카드·할부가 더 좁으면 그 범위). 나만 보기는 합계에도 없음
+    for (const t of s0.tx || []) {
+      if (t.wallet !== other || V.tx(t) !== 1 || OM.txError(t) || t.date > today) continue;
       const k = OM.netSpend(t) || 0, inc = t.type === "수입" ? t.amount : 0; if (!k && !inc) continue;
       const key = OM.ledgerKeyOf(st, t.date); const e = sums.get(key) || { key, wallet: other, spend: 0, income: 0 };
       e.spend += k; e.income += inc; sums.set(key, e);
@@ -6138,8 +6150,8 @@ div.goalbtn:first-of-type{border-top:0}div.list-item:active{opacity:1}
     const other = otherOf(viewer);
     const { txSums, ...vw } = view || {};
     if (other) {
-      const have = new Set((vw.tx || []).map((t) => t.id));
-      vw.tx = [...(vw.tx || []), ...(db.tx || []).filter((t) => t.wallet === other && (t.vis || "all") === "amount" && !have.has(t.id)).map((t) => ({ id: t.id, wallet: t.wallet, redacted: true }))];
+      const have = new Set((vw.tx || []).map((t) => t.id)); const s0 = OM.withDefaults(db), V = OM.visEff(s0);
+      vw.tx = [...(vw.tx || []), ...(s0.tx || []).filter((t) => t.wallet === other && !have.has(t.id) && V.tx(t) > 0).map((t) => ({ id: t.id, wallet: t.wallet, redacted: true }))];
     }
     const r = prevMerge(db, vw, viewer, snap);
     if (r && r.db) { if (db && Array.isArray(db.txSums) && db.txSums.length) r.db.txSums = db.txSums; else delete r.db.txSums; }   // 서버 연결: 서버가 준 상대 기간 합계는 유지
@@ -6489,44 +6501,133 @@ div.goalbtn:first-of-type{border-top:0}div.list-item:active{opacity:1}
     }
     return "";
   }
+  // v0.9.14: 되살릴 기록을 직접 등록할 때와 같은 규칙으로 검사. 지금 기록 위에 하나씩 얹어 가며 보므로 여러 건을 합쳤을 때만 틀리는 것(대출 원금 초과 등)도 걸러짐
+  const CHECK_ORDER = ["assets", "cards", "payMethods", "openings", "balanceAdj", "goals", "houseGoals", "housing", "fixed", "plans", "budgets", "monthSettings", "done", "giftHistory", "installments", "tx", "moves", "spouseIn", "goalNotes"];
+  const idOfLink = (s) => { const m = /^(acct|card|loan):(.+)$/.exec(String(s || "")); return m ? { k: m[1], id: m[2] } : null; };
+  const isInt0 = (v) => typeof v === "number" && Number.isSafeInteger(v);
+  function restoreLabel(k, x) { const n = x.merchant || x.name || x.title || x.item || x.cat || x.category || x.text || ""; const v = x.amount != null ? x.amount : x.total; return [LISTS[k], x.date || x.month || "", k === "tx" ? x.type : "", String(n).slice(0, 20), typeof v === "number" ? v.toLocaleString("ko-KR") + "원" : ""].filter(Boolean).join(" · "); }
+  function restoreCheck(state, add0, me, buy) {
+    const cur = { ...state }, add = {}, bads = []; const A = new Map(OM.latestAssets(state).map((a) => [a.id, a])), byId = (k) => new Map((cur[k] || []).map((x) => [x.id, x]));
+    const acct = (id, what) => { const a = A.get(id); return !a ? `연결한 ${what}이 없어요` : a.kind !== "자산" ? `연결한 ${what}이 자산이 아니에요` : ""; };
+    const link = (s) => { const l = idOfLink(s); if (!l) return ""; return l.k === "card" ? (C.has(l.id) ? "" : "연결한 카드가 없어요") : A.has(l.id) ? "" : "연결한 통장·대출이 없어요"; };
+    let C = byId("cards"), I = byId("installments"), T = byId("tx");
+    const baseLow = (k, x) => { if (!OM.hasBase({ ...cur, [k]: [...(cur[k] || []), x] }, x.assetId)) return ""; const a = A.get(x.assetId); return a.kind === "부채" && !loanLowOf(cur, x.assetId) && loanLowOf({ ...cur, [k]: [...(cur[k] || []), x] }, x.assetId) ? "이미 갚은 금액보다 대출 원금이 작아져요" : ""; };
+    const baseRow = (k, x) => (!A.has(x.assetId) ? "연결한 자산이 없어요" : !OM.validDate(x.date) ? "날짜가 잘못됐어요" : !isInt0(x.amount) || (k === "openings" && x.amount < 0) ? "금액이 잘못됐어요" : baseLow(k, x));
+    const chk = {
+      assets: (x) => { const o = A.get(x.id); return OM.assetError(x) || (o && (o.owner !== x.owner || o.kind !== x.kind) ? "지금 있는 자산과 소유자·종류가 달라요" : "") || (x.mat && OM.matCan(x) ? OM.matError(x.mat) : ""); },
+      cards: (x) => OM.cardError(x) || (x.accountId ? acct(x.accountId, "통장") : ""),
+      payMethods: (x) => link(x.link), openings: (x) => baseRow("openings", x), balanceAdj: (x) => baseRow("balanceAdj", x),
+      goals: (x) => links({ goals: [x] }), houseGoals: (x) => links({ houseGoals: [x] }), housing: (x) => links({ housing: [x] }),
+      fixed: (x) => OM.fixedError(x) || link(x.means) || (x.accountId && !A.has(x.accountId) ? "연결한 통장이 없어요" : x.cardId && !C.has(x.cardId) ? "연결한 카드가 없어요" : ""),
+      plans: (x) => OM.planError(x) || link(x.means), budgets: OM.budgetError, monthSettings: OM.settingError, done: OM.doneError, giftHistory: OM.giftHistoryError,
+      installments: (x) => { const c = C.get(x.cardId); return OM.instError(x) || (!c ? "연결한 카드가 없어요" : c.owner !== x.owner && c.owner !== "공동" && x.owner !== "공동" ? "카드 주인이 달라요" : ""); },
+      tx: txCheck,
+      moves: (x) => (x.txId && !T.has(x.txId) ? "연결한 거래가 없어요" : links({ moves: [x] })),
+      spouseIn: (x) => (!linkable(T.get(x.txId), me) ? "연결할 이체가 없어요" : x.acct ? acct(x.acct, "통장") || (A.get(x.acct).owner !== me ? "내 통장이 아니에요" : "") : ""),
+      goalNotes: (x) => ([...(cur.goals || []), ...(cur.houseGoals || [])].some((g) => g.id === x.goalId) ? "" : "연결한 목표가 없어요"),
+    };
+    function links(part) { for (const id of OM.linkedAssetIds(part)) if (!A.has(id)) return "연결한 자산·대출이 없어요"; return ""; }
+    function txCheck(x) {
+      const e = OM.txError(x) || OM.accountCardError(x); if (e) return e;
+      const own = [];
+      if (x.accountId) { const r = acct(x.accountId, "통장"); if (r) return r; own.push(A.get(x.accountId).owner); }
+      if (x.toAccountId) { const r = acct(x.toAccountId, "입금 통장"); if (r) return r; if (x.toAccountId === x.accountId) return "보낸 통장과 받은 통장이 같아요"; }
+      if (x.cardId) { const c = C.get(x.cardId); if (!c) return "연결한 카드가 없어요"; if (!["소비", "환불", "카드대금"].includes(x.type)) return "카드로 쓸 수 없는 거래예요"; if (x.type !== "카드대금" && c.owner !== "공동" && x.wallet !== "공동" && c.owner !== x.wallet) return "카드 주인이 달라요"; own.push(c.owner); }
+      if (own.some((o) => !OM.canManage(cur, me, o))) return "배우자의 통장·카드라 내가 되살릴 수 없어요";
+      if (x.assetId && !["원금상환", "대출실행"].includes(x.type)) { const r = acct(x.assetId, "자산"); if (r) return r; }
+      if (x.instId) { const i = I.get(x.instId); if (!i) return "연결한 할부가 없어요"; if (x.cardId !== i.cardId) return "할부와 카드가 달라요"; if (x.type === "소비" && x.amount !== i.total) return "할부 금액과 달라요"; }
+      if (x.billMonth && !OM.validMonth(x.billMonth)) return "청구월이 잘못됐어요";
+      for (const f of OM.fxTouched(cur, x)) { const v = (x.fcy || {})[f.id]; if (v ? !OM.fxOk(v, f.ccy) : !OM.rateAt(f.ccy, x.date)) return "외화 금액을 확인할 수 없어요"; }
+      return OM.cardVisConflict(cur, x) || OM.loanTxError(cur, x, null) || OM.matTxError(cur, x, null);
+    }
+    for (const k of CHECK_ORDER) {
+      if (!(add0[k] || []).length) continue; cur[k] = [...(cur[k] || [])]; const good = new Set();
+      const r = (x) => (k !== "tx" ? 0 : x.type === "대출실행" ? 1 : x.type === "원금상환" ? 2 : 0), list = k === "tx" || k === "balanceAdj" ? [...add0[k]].sort((a, b) => r(a) - r(b) || String(a.date).localeCompare(String(b.date))) : add0[k];      // 받은 대출부터, 갚은 순서대로
+      for (const x of list) {
+        let why; try { why = chk[k](x); } catch (e) { why = "내용이 손상됐어요"; }
+        if (why) { bads.push({ k, x, why }); continue; }
+        good.add(x); cur[k].push(x); if (k === "assets") { const o = A.get(x.id); if (!o || x.month > o.month) A.set(x.id, x); } if (k === "tx") T.set(x.id, x);
+      }
+      if (k === "cards") C = byId("cards"); if (k === "installments") I = byId("installments");
+      if (k === "tx") {      // 구매 거래를 되살리지 못한 할부는 할부만 남지 않게 함께 뺌
+        const lost = new Set((add.installments || []).filter((i) => buy && buy.includes(i.id) && !cur.tx.some((t) => t.instId === i.id && t.type === "소비")).map((i) => i.id));
+        if (lost.size) { for (const [q, f] of [["installments", (i) => lost.has(i.id)], ["tx", (t) => lost.has(t.instId)]]) { const l = q === "tx" ? [...good] : add[q]; l.filter(f).forEach((x) => { bads.push({ k: q, x, why: "할부의 구매 거래를 되살릴 수 없어요" }); if (q === "tx") { good.delete(x); T.delete(x.id); } }); if (q !== "tx") add[q] = l.filter((x) => !f(x)); cur[q] = cur[q].filter((x) => !(f(x) && l.includes(x))); } }
+      }
+      if (good.size) add[k] = add0[k].filter((x) => good.has(x));
+    }
+    for (const k of Object.keys(add)) if (!add[k].length) delete add[k];
+    return { add, bads };
+  }
+  const loanLowOf = (st, id) => OM.loanLow(st, id);
+  // 같은 거래인지: 날짜·종류·금액·내용과 돈이 오간 곳(보낸 통장·받은 통장·카드·자산/대출·배우자 송금)이 모두 같아야 함. 청구월·외화 금액·할부·고정비 회차 등은 양쪽에 다 적혀 있을 때만 비교
+  const sigOf = (t) => J([t.date, t.type, t.wallet, t.scope || "", t.amount, t.category || "", t.merchant || "", t.memo || "", t.accountId || "", t.toAccountId || "", t.cardId || "", t.assetId || "", !!t.toSpouse]);
+  const fcyOf = (t) => (t.fcy && Object.keys(t.fcy).length ? J(Object.entries(t.fcy).sort()) : "");
+  const SIG2 = [(t) => t.time, (t) => t.payId, (t) => t.billMonth, (t) => t.instId, (t) => t.fixedId && t.fixedId + "|" + (t.fixedMonth || t.date.slice(0, 7)), (t) => t.planKey, (t) => t.matOf, fcyOf];
+  const sameTx = (a, b) => SIG2.every((f) => !f(a) || !f(b) || f(a) === f(b));
   function restorePlan(file, state, me, hh) {
     const err = backupError(file, state, me, hh); if (err) return { ok: false, why: err };
     const mg = OM.migrate({ ...file.data, v: +file.schema }); if (!mg.ok) return { ok: false, why: "파일 내용을 읽지 못했어요" }; const D = mg.data;
-    const add = {}, count = {}; let same = 0, differ = 0, dup = 0, skip = 0, bad = 0; const lock = OM.settingsLocked && OM.settingsLocked(state, me), lockT = OM.jointLocked && OM.jointLocked(state, me);
+    let add = {}; const count = {}; let same = 0, differ = 0, dup = 0, skip = 0; const lock = OM.settingsLocked && OM.settingsLocked(state, me), lockT = OM.jointLocked && OM.jointLocked(state, me);
     const own = new Map([...(D.assets || []), ...(state.assets || [])].map((a) => [a.id, a.owner]));
-    const sig = (t) => [t.date, t.type, t.wallet, t.amount, t.category || "", t.merchant || "", t.memo || "", t.accountId || "", t.cardId || ""].join("|"); const sigs = new Map(); (state.tx || []).forEach((t) => sigs.set(sig(t), (sigs.get(sig(t)) || 0) + 1));
-    { const ids = new Set((state.tx || []).map((t) => t.id)), back = new Set((D.tx || []).map((t) => t.id)); (state.tx || []).forEach((t) => { if (back.has(t.id)) sigs.set(sig(t), sigs.get(sig(t)) - 1); }); void ids; }      // 백업에도 있는 거래는 그 거래끼리 짝(하루에 같은 커피 두 잔도 그대로)
+    const pool = new Map(); { const back = new Set((D.tx || []).map((t) => t.id)); for (const t of state.tx || []) if (!back.has(t.id)) { const g = sigOf(t); pool.has(g) ? pool.get(g).push(t) : pool.set(g, [t]); } }      // 백업에도 있는 거래는 그 거래끼리 짝(하루에 같은 커피 두 잔도 그대로)
+    const plansDone = new Set((state.tx || []).map((t) => t.planKey).filter(Boolean)); const bads = [];
     const fx = new Set((state.tx || []).filter((t) => t.fixedId).map((t) => t.fixedId + "|" + (t.fixedMonth || t.date.slice(0, 7)))); const bk = (b) => [b.cat, b.own || "", b.start || "", b.only ? 1 : 0].join("|"), bs = new Set((state.budgets || []).map(bk));
     for (const k of Object.keys(LISTS)) {
       const now = new Map((state[k] || []).map((x) => [keyOf(k, x), x])); const seen = new Set();
       for (const x of D[k] || []) {
         const key = keyOf(k, x); if (seen.has(key)) { dup++; continue; } seen.add(key);
         if (now.has(key)) { J(now.get(key)) === J(x) ? same++ : differ++; continue; }
-        const w = ownerOf(k, x, own); if (x.redacted || w === otherOf(me) || (w === null && k !== "openings" && k !== "balanceAdj")) { skip++; continue; } if (w === null) { bad++; continue; }
+        const w = ownerOf(k, x, own); if (x.redacted || w === otherOf(me) || (w === null && k !== "openings" && k !== "balanceAdj")) { skip++; continue; } if (w === null) { bads.push({ k, x, why: "연결한 자산이 없어요" }); continue; }
         if (w === "공동" && (k === "tx" ? lockT : lock)) { skip++; continue; }
-        if (k === "tx") { if (OM.txError(x)) { bad++; continue; } if (sigs.get(sig(x)) > 0) { sigs.set(sig(x), sigs.get(sig(x)) - 1); dup++; continue; } if (x.fixedId) { const f = x.fixedId + "|" + (x.fixedMonth || x.date.slice(0, 7)); if (fx.has(f)) { dup++; continue; } fx.add(f); } }
-        if (k === "assets" && OM.assetError && OM.assetError(x)) { bad++; continue; }
-        if (k === "budgets") { if (OM.budgetError(x)) { bad++; continue; } if (bs.has(bk(x))) { dup++; continue; } }
+        if (k === "tx") { const te = OM.txError(x); if (te) { bads.push({ k, x, why: te }); continue; } const l = pool.get(sigOf(x)) || [], hit = l.findIndex((t) => sameTx(t, x)); if (hit >= 0) { l.splice(hit, 1); dup++; continue; } if (x.planKey) { if (plansDone.has(x.planKey)) { dup++; continue; } plansDone.add(x.planKey); } if (x.fixedId) { const f = x.fixedId + "|" + (x.fixedMonth || x.date.slice(0, 7)); if (fx.has(f)) { dup++; continue; } fx.add(f); } }
+        if (k === "budgets") { if (bs.has(bk(x))) { dup++; continue; } }
         if (k === "monthSettings" && (state.monthSettings || []).some((y) => y.month === x.month)) { dup++; continue; }
-        (add[k] = add[k] || []).push(x); count[k] = (count[k] || 0) + 1;
+        (add[k] = add[k] || []).push(x);
       }
     }
+    const buy = [...new Set((D.tx || []).filter((t) => t.instId && t.type === "소비").map((t) => t.instId))];
+    { const r = restoreCheck(state, add, me, buy); add = r.add; bads.push(...r.bads); } for (const k of Object.keys(LISTS)) if (add[k]) count[k] = add[k].length;
     // 되살린 거래가 쓰는 분류가 지금 없으면 분류도 함께
     const d0 = OM.catDefs(state), bd = (D.catDefs && D.catDefs) || {}; const cats = {}; const used = new Set([...(add.tx || []).map((t) => t.category), ...(add.budgets || []).map((b) => b.cat), ...(add.fixed || []).map((f) => f.cat)].filter(Boolean));
     for (const o of ["shared", me]) { if (o === "shared" && lock) continue; const have = new Set([...(d0.shared || []), ...(d0[me] || [])].map((c) => c.name)), ids = new Set((d0[o] || []).map((c) => c.id)); const l = (bd[o] || []).filter((c) => c && c.name && used.has(c.name) && !have.has(c.name)).map((c) => (ids.has(c.id) ? { ...c, id: c.id + "r" } : c)); if (l.length) cats[o] = l; }
     const total = Object.values(count).reduce((a, b) => a + b, 0);
-    return { ok: true, add, cats, total, list: Object.keys(count).map((k) => [LISTS[k], count[k]]), same, differ, dup, skip, bad, at: String(file.exportedAt || "").slice(0, 10) };
+    return { ok: true, add, cats, total, list: Object.keys(count).map((k) => [LISTS[k], count[k]]), same, differ, dup, skip, bad: bads.length, bads: bads.map(({ k, x, why }) => ({ k, id: x.id, what: restoreLabel(k, x), why })), me, buy, pre: [...new Set((state.assets || []).map((a) => a.id))], at: String(file.exportedAt || "").slice(0, 10) };
   }
   function restoreApply(state, plan) {
-    const out = { ...state }; for (const k of Object.keys(plan.add)) out[k] = [...(state[k] || []), ...plan.add[k]];
+    const { add } = restoreCheck(state, plan.add, plan.me, plan.buy);      // 저장 직전에 한 번 더: 통과하지 못한 것은 넣지 않음
+    const out = { ...state }; for (const k of Object.keys(add)) out[k] = [...(state[k] || []), ...add[k]];
     if (Object.keys(plan.cats).length) { const d = OM.catDefs(state); out.catDefs = { ...d }; for (const o of Object.keys(plan.cats)) out.catDefs[o] = [...(d[o] || []), ...plan.cats[o]]; }
     return out;
   }
-  const restoreKeys = (plan) => Object.fromEntries(Object.keys(plan.add).map((k) => [k, plan.add[k].map((x) => [keyOf(k, x), J(x)])]));
-  // 되살리기 취소: 되살린 뒤 고치지 않은 것만 다시 뺌
-  function restoreUndo(state, keys) { const out = { ...state }; for (const k of Object.keys(keys)) { const m = new Map(keys[k]); out[k] = (state[k] || []).filter((x) => m.get(keyOf(k, x)) !== J(x)); } return out; }
+  const restoreKeys = (plan) => ({ ...Object.fromEntries(Object.keys(plan.add).map((k) => [k, plan.add[k].map((x) => [keyOf(k, x), J(x)])])), $pre: plan.pre || [] });
+  // 되살리기 취소: 되살린 뒤 고치지 않았고 남는 기록 어디에서도 쓰지 않는 것만 뺌. 쓰이는 것은 그 기록이 딸린 것(시작 잔액·할부 구매 등)까지 그대로 둠
+  const TEXT = new Set(["merchant", "memo", "name", "category", "cat", "text", "title", "item", "place", "institution", "issuer"]);
+  function refsIn(x, out, skip) {
+    if (typeof x === "string") { out.add(x); if (/[|:]/.test(x)) x.split(/[|:]/).forEach((p) => p && out.add(p)); }
+    else if (Array.isArray(x)) x.forEach((y) => refsIn(y, out)); else if (x && typeof x === "object") for (const k of Object.keys(x)) { if (k === skip || TEXT.has(k)) continue; refsIn(k, out); refsIn(x[k], out); }
+    return out;
+  }
+  function restoreUndoPlan(state, keys) {
+    const pre = new Set(keys.$pre || []), ks = Object.keys(keys).filter((k) => LISTS[k]), go = new Set(), all = [];
+    for (const k of ks) { const m = new Map(keys[k]); for (const x of state[k] || []) if (m.get(keyOf(k, x)) === J(x)) { go.add(x); all.push([k, x]); } }
+    const base = new Set(); for (const k of Object.keys(state)) { if (["txSums", "privacy", "imports", "importRules"].includes(k)) continue; const v = state[k]; if (Array.isArray(v) && LISTS[k]) { for (const x of v) if (!go.has(x)) refsIn(x, base, k === "assets" ? null : "id"); } else refsIn(v, base); }
+    const keep = (k, x) => { go.delete(x); refsIn(x, base, k === "assets" ? null : "id"); };
+    for (let more = true; more; ) {
+      more = false; const left = new Set((state.assets || []).filter((a) => !go.has(a)).map((a) => a.id)), leftI = new Set((state.installments || []).filter((i) => !go.has(i)).map((i) => i.id));
+      for (const [k, x] of all) {
+        if (!go.has(x)) continue;
+        const used = k === "assets" ? (pre.has(x.id) && left.has(x.id) ? false : base.has(x.id)) : k === "openings" || k === "balanceAdj" ? !pre.has(x.assetId) && left.has(x.assetId) : (x.id != null && x.id !== "" && base.has(String(x.id))) || (k === "tx" && !!x.instId && leftI.has(x.instId));
+        if (used) { keep(k, x); more = true; }
+      }
+      if (more) continue;
+      const out = { ...state }; for (const k of ks) out[k] = (state[k] || []).filter((x) => !go.has(x));      // 뺐을 때 남은 상환이 대출 원금을 넘게 되면 그 대출 기록은 둠
+      for (const id of new Set(all.map(([k, x]) => (go.has(x) && ["tx", "openings", "balanceAdj"].includes(k) ? x.assetId : null)).filter(Boolean))) if (loanLowOf(out, id) && !loanLowOf(state, id)) for (const [k, x] of all) if (go.has(x) && x.assetId === id && k !== "assets") { keep(k, x); more = true; }
+      if (!more) return { state: out, removed: go.size, kept: all.filter(([, x]) => !go.has(x)).map(([k, x]) => ({ k, id: x.id, what: restoreLabel(k, x) })) };
+    }
+  }
+  const restoreUndo = (state, keys) => restoreUndoPlan(state, keys).state;
 
-  Object.assign(OM, { linkable, withIn, spouseInTodo, spouseInDup, linkSpouseIn, applyCatMoved, backupError, restorePlan, restoreApply, restoreKeys, restoreUndo });
+  Object.assign(OM, { linkable, withIn, spouseInTodo, spouseInDup, linkSpouseIn, applyCatMoved, backupError, restorePlan, restoreCheck, restoreApply, restoreKeys, restoreUndoPlan, restoreUndo });
   if (typeof module !== "undefined" && module.exports) module.exports = OM;
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
@@ -6765,7 +6866,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY;
 
 
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.13" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.14" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -10131,17 +10232,17 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   async function restPick(file) {
     let x = null; try { if (file.size > 30e6) throw 0; x = JSON.parse(await file.text()); } catch (e) { return toast("쀼계부 백업 파일이 아니에요", "bad"); }
     const p = OM.restorePlan(x, S, me(), (window.BBCloud && window.BBCloud.hh) || ""); if (!p.ok) return toast(p.why, "bad");
-    draft = { kind: "restore", file: x, plan: p }; const rest = [["지금도 있는 기록", p.same + p.differ], ["같은 거래가 이미 있음", p.dup], ["배우자 것이거나 내가 고칠 수 없음", p.skip], ["내용이 잘못됨", p.bad]].filter(([, n]) => n);
+    draft = { kind: "restore", file: x, plan: p }; const rest = [["지금도 있는 기록", p.same + p.differ], ["같은 거래가 이미 있음", p.dup], ["배우자 것이거나 내가 고칠 수 없음", p.skip], ["확인이 필요해 넣지 않음", p.bad]].filter(([, n]) => n);
     sheet(`<h2>백업에서 되살리기<button data-act="close" aria-label="닫기">✕</button></h2><p class="muted">${esc(p.at.replace(/-/g, "."))} 백업</p>
       ${p.total ? p.list.map(([l, n]) => `<div class="kv"><span>${esc(l)}</span><b>${n}건 더하기</b></div>`).join("") : `<div class="empty">되살릴 기록이 없어요</div>`}
-      ${rest.length ? `<div class="f"><label>더하지 않는 기록</label>${rest.map(([l, n]) => `<div class="kv"><span>${esc(l)}</span><b>${n}건</b></div>`).join("")}</div>` : ""}
+      ${rest.length ? `<div class="f"><label>더하지 않는 기록</label>${rest.map(([l, n]) => `<div class="kv"><span>${esc(l)}</span><b>${n}건</b></div>`).join("")}${p.bads.slice(0, 5).map((x) => `<p class="note keep">${esc(x.what)}: ${esc(x.why)}</p>`).join("")}${p.bads.length > 5 ? `<p class="note keep">외 ${p.bads.length - 5}건</p>` : ""}</div>` : ""}
       ${p.total ? `<p class="note keep">지운 기록도 다시 생길 수 있어요. 시작하기 전에 지금 상태를 백업 파일로 먼저 내려받아요.</p><button class="btn" data-act="restGo">지금 상태 백업하고 되살리기</button>` : ""}`);
   }
   function restGo() {
     const p = OM.restorePlan(draft.file, S, me(), (window.BBCloud && window.BBCloud.hh) || ""); if (!p.ok) return toast(p.why, "bad");      // 확인하는 사이 바뀐 기록까지 다시 비교
     saveBackup("-before"); S = OM.restoreApply(S, p); try { localStorage.setItem(RKEY(), JSON.stringify({ at: todayStr(), n: p.total, keys: OM.restoreKeys(p) })); } catch (e) {} closeSheet(); save(`${p.total}건을 되살렸어요`);
   }
-  function restUndo(b) { const l = restLast(); if (!l) return; if (!armed(b, "한 번 더 누르면 되살린 기록을 다시 빼요")) return; S = OM.restoreUndo(S, l.keys); localStorage.removeItem(RKEY()); save("되살린 기록을 뺐어요"); }
+  function restUndo(b) { const l = restLast(); if (!l) return; if (!armed(b, "한 번 더 누르면 되살린 기록을 다시 빼요")) return; const u = OM.restoreUndoPlan(S, l.keys); S = u.state; localStorage.removeItem(RKEY()); save(u.kept.length ? `${u.removed}건을 뺐어요. 다른 기록에 쓰는 ${u.kept.length}건은 남겼어요` : "되살린 기록을 뺐어요"); }
   function autoregPage() {
     const row = (icon, t, s, st) => `<div class="list-item"><span class="ic">${I(icon)}</span><span class="mid"><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="pill">${esc(st)}</span></div>`;
     return `${top()}<main>${ptitle("bell-ring", "알림·자동 거래 등록")}
@@ -11354,7 +11455,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const RID = (coll, rkey) => coll + "\u0001" + rkey;
 
-  const st = { user: null, info: null, hh: null, me: null, rows: new Map(), red: new Map(), app: new Map(), pend: new Map(), conf: [], redNext: null, behind: false, seen: null, note: null, started: false, status: "ok", busy: false, again: null, remoteTimer: null };
+  const st = { user: null, info: null, hh: null, me: null, rows: new Map(), red: new Map(), app: new Map(), pend: new Map(), conf: [], redDue: false, behind: false, seen: null, note: null, started: false, status: "ok", busy: false, again: null, remoteTimer: null };
 
   // ---------------------------------------------------------------- 화면(로그인·가구 연결)
   const ICON = `<svg width="84" height="84" viewBox="0 0 64 64" aria-hidden="true" style="border-radius:22px;box-shadow:0 6px 18px rgba(201,139,149,.35)"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
@@ -11488,29 +11589,38 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const lk = lockFn(); if (lk) for (const rid of new Set([...d.full.keys(), ...st.app.keys()])) { const a = st.app.get(rid), r = d.full.get(rid); if ((lk(a) || lk(r)) && !(a && r && a.json === r.json)) { a ? d.full.set(rid, a) : d.full.delete(rid); } }
     C.track(st.pend, st.app, d.full, d.skip, "g" + Date.now().toString(36) + (++seq), st.busy);
     const app = new Map(d.full); for (const rid of d.skip) if (st.app.has(rid)) app.set(rid, st.app.get(rid));
-    st.app = app; st.redNext = d.red; latest = json; keepPend();
+    st.app = app; st.redDue = true; latest = json; keepPend();
     if (st.status !== "fail") setStatus("saving");
     clearTimeout(st.saveTimer); st.saveTimer = setTimeout(flush, 250);
   }
-  const redPrev = () => new Map([...st.red].filter(([, r]) => r.owner === st.me));
+  // 배우자에게 보일 요약(금액만 공개·기간 합계): 따로 기억해 두지 않고 보낼 때마다 '서버 기록 + 아직 못 올린 내 변경'에서 새로 계산(v0.9.14)
+  //  → 앱을 껐다 켜거나, 다시 연결하거나, 겹친 기록을 고른 뒤에도 원본과 어긋나지 않음. 나만 보기로 바꾸면 있던 요약을 지움
+  function redDiff(rows) {
+    const list = [...rows.values()], locked = new Set(); for (const [rid, r] of st.red) if (r.owner !== st.me && !rows.has(rid)) { list.push(r); locked.add(rid); }
+    const next = C.desired(OM, C.assemble(list), st.me, locked, new Map([...st.red, ...rows].map(([k, r]) => [k, r.ord]))).red, up = [], del = [];
+    for (const [rid, r] of next) { const p = st.red.get(rid); if (!p || p.owner !== st.me || p.ord !== r.ord || !C.same(p.data, r.data)) up.push(r); }
+    for (const [rid, r] of st.red) if (r.owner === st.me && !next.has(rid)) del.push(r);
+    return { up, del };
+  }
   const isNet = (e) => !!e && !e.code && /fetch|network|load failed|timeout|abort/i.test(String(e.message || e));
   async function flush() {
     if (!st.started) return;
     if (st.busy) { st.again = true; return; }
-    const redD = st.redNext ? C.diff(redPrev(), st.redNext) : { up: [], del: [] };
-    if (!st.pend.size && !redD.up.length && !redD.del.length) { if (st.status === "saving") setStatus("ok"); return; }
-    st.busy = true; st.again = false; clearTimeout(st.retry); setStatus("saving"); let redo = false;
+    const due = st.redDue, redD = due ? redDiff(C.overlay(st.rows, st.pend)) : { up: [], del: [] };
+    if (!st.pend.size && !redD.up.length && !redD.del.length) { st.redDue = false; if (st.status === "saving") setStatus("ok"); return; }
+    st.busy = true; st.again = false; st.redDue = false; clearTimeout(st.retry); setStatus("saving"); let redo = false;
     try {
       const all = [...st.pend]; let r = await send(all, redD);
       if (r.error && !isNet(r.error)) {           // 한 묶음의 문제로 나머지까지 막히지 않게 묶음별로 다시
         const gs = [...new Set(all.map(([, p]) => p.g))]; let bad = 0;
         if (gs.length > 1) for (const g of gs) { const x = await send(all.filter(([, p]) => p.g === g), null); if (x.error) { bad++; r = x; } else if (x.redo) redo = true; }
+        if (gs.length > 1) { const x = await send([], redDiff(st.rows)); if (x.error) { bad++; r = x; } }      // 요약은 실제로 저장된 기록에 맞춤
         if (bad || gs.length <= 1) throw r.error;
       } else if (r.error) throw r.error;
-      if (r.redo) redo = true;
+      if (r.redo) { redo = true; st.redDue = true; }
       setStatus(st.pend.size ? "saving" : "ok"); if (st.fails) setTimeout(resync, 200); st.fails = 0;      // 끊겼다 이어지면 그사이 놓친 상대 기록도 받음
     } catch (err) {
-      console.warn("[쀼계부] 저장 실패", err); st.fails = (st.fails || 0) + 1; setStatus("fail"); redo = false;
+      console.warn("[쀼계부] 저장 실패", err); st.fails = (st.fails || 0) + 1; setStatus("fail"); redo = false; if (due) st.redDue = true;
       st.retry = setTimeout(flush, Math.min(60000, 2000 * 2 ** Math.min(5, st.fails - 1)));
     } finally {
       st.busy = false; keepPend();
@@ -11558,7 +11668,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       if (table === "bb_rows" && r.vis !== "all" && r.owner !== st.me) { if (cur) { map.delete(rid); changed = true; } }   // 안전장치(서버가 거름)
       else if (table === "bb_rows" ? !cur || r.ver > cur.ver : !cur || cur.json !== r.json || cur.ord !== r.ord) { map.set(rid, r); changed = !(table === "bb_rows" && cur && C.eqRow(cur, r)); }
     }
-    if (changed) { st.behind = true; later(applyRemote, 400); }
+    if (changed) { st.behind = true; if (table === "bb_rows") st.redDue = true; later(applyRemote, 400); }
   }
   const typing = () => document.querySelector(".sheet-bg") || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
   function applyRemote() {
@@ -11567,7 +11677,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     settle(); rebuild();
     if (typeof window.__omReload === "function") window.__omReload();
     if (st.note) { say(st.note); st.note = null; }
-    if (st.pend.size) later(flush, 50);
+    if (st.pend.size || st.redDue) later(flush, 50);
   }
   // 서버 기록 + 아직 못 올린 내 변경으로 화면 자료를 다시 만듦
   function rebuild() {
@@ -11585,7 +11695,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const rows = take(a, "bb_rows", st.rows, fromServer), red = take(b, "bb_redacted", st.red, fromRed);
       if (!force && st.busy) { later(resync, 500); return; }
       const diff = rows.size !== st.rows.size || red.size !== st.red.size || [...rows].some(([k, r]) => !st.rows.has(k) || st.rows.get(k).ver !== r.ver) || [...red].some(([k, r]) => !st.red.has(k) || !C.same(st.red.get(k).data, r.data));
-      st.rows = rows; st.red = red; if (diff) st.behind = true; if (st.behind) later(applyRemote, 50);
+      st.rows = rows; st.red = red; if (diff) st.behind = st.redDue = true; if (st.behind) later(applyRemote, 50);
       if (!st.pend.size) setStatus("ok");
     } catch (e) { setStatus("fail"); } finally { st.seen = null; }
   }
@@ -11613,7 +11723,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   function confPick(mine) {
     const c = st.conf.shift(); if (!c) return;
     if (mine) { const g = "g" + Date.now().toString(36) + (++seq); for (const x of c.items) { const s = st.rows.get(x.rid) || null; if (C.eqRow(s, x.mine)) continue; st.pend.set(x.rid, { base: s, cur: x.mine, g }); } }
-    document.querySelector(".bbconf").remove(); keepPend(); rebuild(); if (window.__omReload) window.__omReload(); flush(); if (st.conf.length) later(confSheet, 250);
+    document.querySelector(".bbconf").remove(); keepPend(); rebuild(); st.redDue = true; if (window.__omReload) window.__omReload(); flush(); if (st.conf.length) later(confSheet, 250);
   }
 
   // ---------------------------------------------------------------- 상태 표시·계정 카드
@@ -11694,9 +11804,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const code = document.getElementById("bb-app-src").textContent;
     const s = document.createElement("script"); s.textContent = code; document.body.appendChild(s);
     const dot = document.createElement("div"); dot.id = "bbsync"; document.body.appendChild(dot);
-    st.started = true; setStatus("ok"); loadFx();
+    st.started = true; setStatus("ok"); const fx = loadFx();
     if (saved) say(`이 기기에만 있던 거래 ${saved}건을 다시 올렸어요`);
-    keepPend(); if (named || fresh) onLocalSave(localStorage.getItem(KEY)); else if (st.pend.size) flush();    // 새 가구 기본값·밀린 변경 올리기
+    keepPend(); if (named || fresh) onLocalSave(localStorage.getItem(KEY));    // 새 가구 기본값·밀린 변경 올리기
+    st.redDue = true; await Promise.race([fx, new Promise((r) => setTimeout(r, 4000))]); flush();      // 배우자용 요약도 최종 기록에 맞는지 확인(외화 잔액이 들어가므로 환율을 먼저 읽음)
   }
   // v0.9.4 고시환율: 기기에 둔 값으로 먼저 계산 → 서버 표 읽기 → 오늘 고시가 없으면 서버 함수에 새로 받아 달라고 함(30분에 한 번)
   let fxAsked = 0, fxSig = "";
