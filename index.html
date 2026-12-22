@@ -1385,6 +1385,13 @@ html[data-motion="min"] .scard .sbar i{animation:none}
 .fxhint{font-size:12px;color:var(--sub);margin:5px 2px 0;line-height:1.45}.fxhint b{color:var(--ink)}
 .ibig .fxline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:4px}.ibig .fxline b{font-size:calc(16px * var(--ts))}.ibig .fxline span{font-size:12px;color:var(--sub)}
 .fxsub{display:block;font-weight:400;font-size:11.5px;color:var(--sub);text-align:right}
+/* v0.9.6 전월세 계약 */
+.lease .lsmsg{font-size:calc(12.5px * var(--ts));line-height:1.5;margin:8px 0 0;color:var(--ink)}
+.lease .mk b{text-align:right}.lsplan{margin-top:10px}.lsact{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.lspast{margin-top:8px;font-size:calc(12px * var(--ts));color:var(--sub)}.lspast summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+.lsadd span:first-child{display:flex;align-items:center;gap:6px;font-size:calc(12.5px * var(--ts));color:var(--sub)}
+.matbox .mh .ddb,.mathome .mt .ddb{flex:none}
+.lsf{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2703,6 +2710,15 @@ html[data-motion="min"] .scard .sbar i{animation:none}
         tot.planCount++; if (x.done) tot.doneCount++; else tot.planOut += x.amount;     // 예정 납부: 소비 합계에는 넣지 않음
       }
       if (h.moveIn && ym(h.moveIn) === month && days[h.moveIn]) { days[h.moveIn].plans.push({ house: h, moveIn: true, date: h.moveIn, key: "HM|" + h.id, money: false }); tot.planCount++; }
+    }
+    // v0.9.6 전월세 계약: 알릴 기간·만기는 일정으로, 오갈 보증금은 예정 금액으로(소비 합계에는 넣지 않음)
+    if (OM.leaseEvents) for (const h of state.housing || []) {
+      if (!keep(h.owner)) continue;
+      for (const e of OM.leaseEvents(h, state)) {
+        if (ym(e.date) !== month || !days[e.date]) continue;
+        days[e.date].plans.push({ house: h, lease: e, date: e.date, key: "LS|" + h.id + "|" + e.k + "|" + e.date, done: !!e.done, money: !!e.amount });
+        if (e.amount) { tot.planCount++; if (e.done) tot.doneCount++; else if (e.amount > 0) tot.planOut += e.amount; else tot.planIn -= e.amount; }
+      }
     }
     const pr = state.profile || {};
     for (const [k, label] of [["wedding", "결혼기념일"], ["dating", "연애 시작일"]]) {
@@ -6112,6 +6128,105 @@ html[data-motion="min"] .scard .sbar i{animation:none}
   }
 
   Object.assign(OM, { loanTxError, loanLow, viewFor, mergeView, rangeStats, rangeCompare, rangeSeries, MAT_CATS, MAT_ALERTS, matCan, matError, matInfo, matDone, matTxError, maturityList, maturityNotices, matReceiveTx, diffDays, ADJ_REASONS, ADJ_LABEL, adjKind, adjLocked, adjPreview, adjRecord });
+
+  // ============================================================ v0.9.6) 전월세 계약 만기·갱신 (지금 사는 곳: 월세·전세·반전세)
+  //  · housing.lease = { terms: [{ from, to, rent, how, chg, chgDone, plan, told }], used, off }. 갱신하면 terms에 한 줄이 더 붙고 지난 계약은 그대로
+  //  · 보증금 금액은 계약에 따로 적지 않고 연결한 보증금 자산 잔액에서 계산(중복 없음). 증액·감액 예정(chg)은 돈이 오간 뒤 이체로 기록(leaseOf)
+  //  · 통지 기간은 주택임대차보호법 제6조·제6조의3(끝나기 6개월 전~2개월 전). 마감은 하루 당겨 안전하게 안내
+  const LEASE_FORMS = ["월세", "전세", "반전세"];
+  const LEASE_HOW = ["새 계약", "재계약", "계약갱신요구권", "묵시적 갱신"];
+  const LEASE_CAP = 0.05;
+  const isoAdd = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  function monAdd(s, n) {        // 같은 날짜가 없는 달은 그 달 말일
+    const [y, m, d] = s.split("-").map(Number); const t = new Date(Date.UTC(y, m - 1 + n, 1));
+    const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(d, last))).toISOString().slice(0, 10);
+  }
+  const leaseEnd = (from, years) => { const e = monAdd(from, 12 * years); return +e.slice(8) < +from.slice(8) ? e : isoAdd(e, -1); };      // 3/1 시작 2년 → 2/28(29), 2/29 시작 1년 → 2/28
+  const leaseCan = (h) => !!h && !h.redacted && h.role !== "보유" && h.role !== "임대" && LEASE_FORMS.includes(h.form);
+  const leaseTerms = (h) => [...((h && h.lease && h.lease.terms) || [])].sort((a, b) => String(a.from).localeCompare(String(b.from)));
+  const leaseKey = (h, t) => h.id + "|" + t.from;
+  function leaseError(h) {
+    if (!leaseCan(h) || !h.lease) return "";
+    const ts = leaseTerms(h);
+    for (let i = 0; i < ts.length; i++) {
+      const t = ts[i];
+      if (!OM.validDate(t.from) || !OM.validDate(t.to)) return "계약 시작일과 만기일을 모두 적어 주세요";
+      if (t.to <= t.from) return "만기일은 계약 시작일보다 뒤여야 해요";
+      if (i && t.from <= ts[i - 1].to) return `앞 계약이 ${ts[i - 1].to}에 끝나요. 새 계약은 그 뒤에 시작해야 해요`;
+      if (t.rent != null && t.rent !== "" && !OM.isWon(t.rent, true)) return "월세 금액을 확인해 주세요";
+      if (t.chg != null && !(Number.isInteger(t.chg) && Math.abs(t.chg) <= OM.MAX_WON)) return "보증금 금액을 확인해 주세요";
+    }
+    return "";
+  }
+  const leaseTxs = (state, key) => (state.tx || []).filter((t) => t.leaseOf === key && !OM.txError(t));
+  function leaseDeposit(state, h, date) {
+    const a = h.depositId && OM.latestAssets(state).find((x) => x.id === h.depositId); if (!a || a.redacted) return null;
+    const v = OM.itemValue(state, a, date); return v.source === "none" ? null : v.value;
+  }
+  function leaseInfo(state, h, today) {
+    if (!leaseCan(h) || !h.lease || leaseError(h)) return null;
+    const terms = leaseTerms(h); if (!terms.length) return null;
+    if (h.end && h.end <= today) return null;                                       // 이사 나간 집
+    const last = terms[terms.length - 1]; const cur = [...terms].reverse().find((t) => t.from <= today) || terms[0];
+    const next = last !== cur ? last : null; const dday = diffDays(today, last.to);
+    const noticeFrom = monAdd(last.to, -6), noticeBy = isoAdd(monAdd(last.to, -2), -1);
+    const out = { id: h.id, h, terms, cur, last, next, due: last.to, dday, noticeFrom, noticeBy, told: last.told || null, plan: last.plan || "", off: !!h.lease.off };
+    const tot = diffDays(cur.from, cur.to); out.rate = Math.max(0, Math.min(1, diffDays(cur.from, today) / tot));
+    out.used = !!h.lease.used || terms.some((t) => t.how === "계약갱신요구권");
+    out.phase = dday < 0 ? "over" : today > noticeBy ? "late" : today >= noticeFrom ? "window" : "before";
+    out.canQuit = cur.how === "묵시적 갱신" || cur.how === "계약갱신요구권";       // 제6조의2: 알린 날부터 3개월 뒤 끝남
+    out.deposit = leaseDeposit(state, h, today);
+    out.pend = terms.filter((t) => t.chg && !t.chgDone && !leaseTxs(state, leaseKey(h, t)).length).map((t) => ({ key: leaseKey(h, t), from: t.from, amount: t.chg }));
+    const st = [["0", last.to], ["1m", monAdd(last.to, -1)], ...(out.told ? [] : [["late", isoAdd(noticeBy, 1)], ["by", isoAdd(noticeBy, -7)], ["3m", monAdd(last.to, -3)], ["6m", noticeFrom]])];
+    out.stage = out.off ? null : dday < 0 ? "over" : (st.find(([, d]) => today >= d) || [null])[0];
+    out.level = { over: "over", 0: "red", "1m": "orange", late: "orange", by: "red", "3m": "orange" }[dday < 0 ? "over" : (st.find(([, d]) => today >= d) || [""])[0]] || "neutral";
+    return out;
+  }
+  const leaseList = (state, today) => (state.housing || []).map((h) => leaseInfo(state, h, today)).filter(Boolean).sort((a, b) => a.due.localeCompare(b.due));
+  const leaseSeenKey = (x) => x.due + "|" + x.stage;
+  const leaseNotices = (state, today, seen) => leaseList(state, today).filter((x) => x.stage != null && (seen || {})[x.id] !== leaseSeenKey(x));
+  // 달력에 얹을 날짜: 알릴 수 있는 기간 시작·알릴 기한·만기, 오갈 보증금
+  function leaseEvents(h, state) {
+    if (!leaseCan(h) || !h.lease || leaseError(h)) return [];
+    const ts = leaseTerms(h), last = ts[ts.length - 1]; if (!last) return []; const out = [];
+    if (!last.told) out.push({ k: "from", date: monAdd(last.to, -6), title: "갱신·이사 알릴 수 있는 기간 시작" }, { k: "by", date: isoAdd(monAdd(last.to, -2), -1), title: "갱신·이사 알릴 기한" });
+    out.push({ k: "to", date: last.to, title: "계약 만기" });
+    for (const t of ts) {
+      if (t.chg) { const tx = leaseTxs(state, leaseKey(h, t))[0]; out.push({ k: "chg", key: leaseKey(h, t), date: t.from, title: t.chg > 0 ? "보증금 더 낼 날" : "보증금 돌려받을 날", amount: t.chg, done: !!(tx || t.chgDone) }); }
+    }
+    return out.filter((e) => !h.end || e.date <= h.end);
+  }
+  // 갱신: 새 계약 기간을 한 줄 더함. 예전에 '나간 날'에 만기일을 적어 두었으면 비움(안 비우면 그날부터 집이 계산에서 빠짐)
+  function leaseRenew(h, o) {
+    const ts = leaseTerms(h), last = ts[ts.length - 1]; if (!last) return { ok: false, why: "먼저 지금 계약 기간을 적어 주세요" };
+    const t = { from: o.from, to: o.to, how: LEASE_HOW.includes(o.how) ? o.how : "재계약", ...(OM.isWon(o.rent, true) ? { rent: o.rent } : {}), ...(o.chg ? { chg: o.chg } : {}) };
+    const nh = { ...h, lease: { ...h.lease, terms: [...ts, t] } };
+    if (h.end && OM.validDate(o.to) && h.end >= last.to && h.end <= o.to) nh.end = "";
+    const e = leaseError(nh); return e ? { ok: false, why: e } : { ok: true, house: nh, term: t };
+  }
+  function leaseUndo(h) {        // 마지막 갱신 되돌리기(돈이 오간 기록이 있으면 그 거래부터)
+    const ts = leaseTerms(h); return ts.length < 2 ? h : { ...h, lease: { ...h.lease, terms: ts.slice(0, -1) } };
+  }
+  const leaseCap = (v) => Math.floor(v + v * LEASE_CAP + 1e-6);
+  // 보증금이 오간 기록: amount > 0 더 냄(계좌 → 보증금), < 0 돌려받음(보증금 → 계좌). 소비·수입 아님
+  function leaseMoneyTx(state, h, o, viewer, today) {
+    const amt = Math.abs(o.amount || 0); if (!OM.isWon(amt)) return { ok: false, why: "금액을 확인해 주세요" };
+    if (!OM.validDate(o.date)) return { ok: false, why: "날짜를 확인해 주세요" };
+    if (o.date > today) return { ok: false, why: "오늘 이후 날짜로는 기록할 수 없어요. 돈이 오간 날 적어 주세요" };
+    const L = OM.latestAssets(state), dep = L.find((x) => x.id === h.depositId), ac = L.find((x) => x.id === o.acct);
+    if (!dep) return { ok: false, why: "이 집에 보증금 항목이 연결돼 있지 않아요" };
+    if (!ac || ac.id === dep.id) return { ok: false, why: "돈이 오간 계좌를 골라 주세요" };
+    if (leaseTxs(state, o.key).length) return { ok: false, why: "이미 기록했어요" };
+    if (o.amount < 0) { const b = leaseDeposit(state, h, o.date); if (b == null) return { ok: false, why: "그날의 보증금 잔액을 알 수 없어요" }; if (amt > b) return { ok: false, why: `그날 보증금은 ${b.toLocaleString("ko-KR")}원이에요. 그보다 많이 돌려받을 수 없어요` }; }
+    const from = o.amount > 0 ? ac.id : dep.id, to = o.amount > 0 ? dep.id : ac.id;
+    const c = OM.classify(state, { kind: "이체", amount: amt, date: o.date, memo: `${h.name || "집"} ${o.amount > 0 ? "보증금 증액" : o.out ? "보증금 반환" : "보증금 감액"}`, from: "acct:" + from, to: "acct:" + to }, viewer);
+    if (!c.ok) return { ok: false, why: c.why || "확인해 주세요" };
+    const t = { ...c.tx, leaseOf: o.key };
+    for (const id of [from, to]) { const b = OM.acctBase(state, id, o.date); if (b && b.at && b.date === o.date) t.baseMark = { ...(t.baseMark || {}), [OM.markKey(b, id)]: "after" }; }
+    return { ok: true, tx: t };
+  }
+  Object.assign(OM, { LEASE_FORMS, LEASE_HOW, leaseCan, leaseTerms, leaseKey, leaseError, leaseInfo, leaseList, leaseNotices, leaseSeenKey, leaseEvents, leaseRenew, leaseUndo, leaseCap, leaseEnd, leaseMoneyTx, isoAdd, monAdd });
   if (typeof module !== "undefined" && module.exports) module.exports = OM;
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
@@ -6243,7 +6358,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY || "ourmoney.proto.v4";
   const OLD_KEYS = ["ourmoney.proto.v3", "ourmoney.proto.v2"];   // 이전 버전 저장소: 읽어서 옮기고 원본은 남겨 둠
   const LAB = (() => { try { return /[?&]lab=1/.test(location.search) || localStorage.getItem("om.lab") === "1"; } catch (e) { return false; } })();   // 검증 안 된 엑셀 자동 가져오기는 실험 모드에서만
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.4 (서버 연결 시험판)" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.6 (서버 연결 시험판)" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -6792,7 +6907,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         ${chg != null ? `<span class="s ${chg >= 0 ? "up" : "down"}">지난달 말보다 ${chg >= 0 ? "+" : ""}${won(chg)}</span>` : shown.net == null ? `<span class="s">통장 하나만 등록하면 계산돼요</span>` : ""}</button>
       ${kpis}
       ${shortHtml}
-      ${matHome()}
+      ${leaseHome()}${matHome()}
       ${html}
       <button class="hedit" data-tab="homeedit">${I("pencil")} 홈 편집</button>
       ${scopeNote("홈 합계")}
@@ -7034,9 +7149,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   // ------------------------------------------------------------ 재무 캘린더 (거래와 연결된 달력)
   const WHO_CLS = (w) => (w === "A" ? "A" : w === "B" ? "B" : "J");
   const calAmt = (n) => (myUI().ts !== "s" && Math.abs(n) >= 10000 ? Math.round(n / 10000).toLocaleString("ko-KR") + "만" : OM.fmtKRW(n, "simple").replace(/원$/, ""));     // 칸이 좁아 달력 칸만 간단 표시, 날짜를 누르면 설정대로
-  const planAmt = (o) => (o.cardBill ? won(o.amount) : o.house ? (o.item ? won(o.item.amount) : "") : o.anniv ? "" : o.fixed ? won(o.fixed.amount) : o.p.amount ? won(o.p.amount) : "");
-  function planIcon(o) { if (o.cardBill) return "⟦credit-card⟧"; if (o.house) return o.moveIn ? "⟦key-round⟧" : "⟦building-2⟧"; if (o.anniv) return "⟦gem⟧"; if (o.fixed) return "⟦pin⟧"; const k = o.p.kind; return { 월급: "⟦briefcase⟧", "카드 결제일": "⟦credit-card⟧", 보험료: "⟦shield⟧", "적금 납입": "⟦sprout⟧", "대출 상환": "⟦landmark⟧", 공과금: "⟦receipt⟧", 생일: "⟦cake⟧", 데이트: "⟦heart⟧", 결혼기념일: "⟦gem⟧" }[k] || (o.money ? "⟦calendar-days⟧" : "⟦heart⟧"); }
-  function planTitle(o) { if (o.cardBill) return `${cardName(o.cardBill)} 카드값 (${+o.bill.month.slice(5)}월 청구)`; if (o.house) return o.moveIn ? `${o.house.name || "새 집"} 입주 예정` : `${o.house.name || "분양"} ${o.item.label || "납부"}`; if (o.anniv) return o.title; if (o.fixed) return `${o.fixed.name} (고정비)`; return o.p.redacted ? "⟦lock⟧ 비공개 일정" : o.p.title; }
+  const planAmt = (o) => (o.cardBill ? won(o.amount) : o.lease ? (o.lease.amount ? won(Math.abs(o.lease.amount)) : "") : o.house ? (o.item ? won(o.item.amount) : "") : o.anniv ? "" : o.fixed ? won(o.fixed.amount) : o.p.amount ? won(o.p.amount) : "");
+  function planIcon(o) { if (o.cardBill) return "⟦credit-card⟧"; if (o.house) return o.moveIn || o.lease ? "⟦key-round⟧" : "⟦building-2⟧"; if (o.anniv) return "⟦gem⟧"; if (o.fixed) return "⟦pin⟧"; const k = o.p.kind; return { 월급: "⟦briefcase⟧", "카드 결제일": "⟦credit-card⟧", 보험료: "⟦shield⟧", "적금 납입": "⟦sprout⟧", "대출 상환": "⟦landmark⟧", 공과금: "⟦receipt⟧", 생일: "⟦cake⟧", 데이트: "⟦heart⟧", 결혼기념일: "⟦gem⟧" }[k] || (o.money ? "⟦calendar-days⟧" : "⟦heart⟧"); }
+  function planTitle(o) { if (o.cardBill) return `${cardName(o.cardBill)} 카드값 (${+o.bill.month.slice(5)}월 청구)`; if (o.lease) return `${o.house.name || "지금 사는 곳"} ${o.lease.title}`; if (o.house) return o.moveIn ? `${o.house.name || "새 집"} 입주 예정` : `${o.house.name || "분양"} ${o.item.label || "납부"}`; if (o.anniv) return o.title; if (o.fixed) return `${o.fixed.name} (고정비)`; return o.p.redacted ? "⟦lock⟧ 비공개 일정" : o.p.title; }
   function calendarPage() {
     const c = OM.calendarMonth(S, ui.month, me(), ui.calFilter || "all");
     const t = todayStr(); const sel = ui.calDay && ui.calDay.slice(0, 7) === ui.month ? ui.calDay : (t.slice(0, 7) === ui.month ? t : null);
@@ -7049,7 +7164,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const ev = D.plans.some((o) => o.anniv || (o.p && !o.money));
       cells.push(`<button class="cd ${D.date === t ? "today" : ""} ${D.date === sel ? "sel" : ""} ${dow === 0 ? "sun" : dow === 6 ? "sat" : ""}" data-cday="${D.date}" aria-label="${+D.date.slice(5, 7)}월 ${d}일">
         <span class="dn">${d}${ev ? '<i class="hrt">⟦heart⟧</i>' : ""}</span>
-        <span class="dots">${D.who.map((w) => `<i class="dot ${WHO_CLS(w)}"></i>`).join("")}${open.some((o) => o.money) ? '<i class="dot plan"></i>' : ""}</span>
+        <span class="dots">${D.who.map((w) => `<i class="dot ${WHO_CLS(w)}"></i>`).join("")}${open.some((o) => o.money || o.lease) ? '<i class="dot plan"></i>' : ""}</span>
         ${D.income ? `<span class="ci">+${esc(calAmt(D.income))}</span>` : ""}${D.spend ? `<span class="cs">${D.spend < 0 ? "+" : "-"}${esc(calAmt(Math.abs(D.spend)))}</span>` : ""}</button>`);
     }
     const D = sel ? c.days.find((x) => x.date === sel) : null;
@@ -7067,6 +7182,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const amt = planAmt(o);
       let act = "";
       if (o.cardBill) act = `<button class="chip ${o.done ? "ok" : ""}" data-card="${esc(o.cardBill.id)}">${o.done ? "✓ 냄 · " : ""}카드 보기</button>`;
+      else if (o.lease) act = `${o.lease.amount && !o.done && o.date <= todayStr() && !leaseRO(o.house) ? `<button class="chip on" data-act="lsMoney" data-id="${esc(o.house.id)}" data-key="${esc(o.lease.key)}">기록하기</button>` : ""}<button class="chip" data-act="lsGo">계약 보기</button>`;
       else if (o.house) act = `${!o.done && o.item && o.item.id && o.house.owner !== other() ? `<button class="chip on" data-act="hsPay" data-hid="${esc(o.house.id)}" data-sid="${esc(o.item.id)}">납부 기록</button>` : ""}<button class="chip" data-act="house" data-idx="${S.housing.indexOf(o.house)}">${o.done ? "✓ 냄 · " : ""}집 정보</button>`;
       else if (o.done) act = `<button class="chip ok" data-edit="${esc(o.tx.id)}">✓ 기록됨</button>`;
       else if (o.fixed) act = `<button class="chip" data-act="fixedOne" data-fid="${esc(o.fixed.id)}">기록하기</button>`;
@@ -8014,9 +8130,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
           <div class="f ${E.schedule ? "bad" : ""}"><label>남은 납부 일정 <small class="muted">재무 캘린더에 예정으로 떠요</small></label>${sched}<button class="chip" data-act="hsAdd">＋ 일정 추가</button>${E.schedule ? `<div class="ferr">${esc(E.schedule)}</div>` : ""}</div>
           <div class="f ${E.extras ? "bad" : ""}"><label>추가 비용 (옵션·취득세·등기 등)</label>${extras}<button class="chip" data-act="hxAdd">＋ 비용 추가</button>${E.extras ? `<div class="ferr">${esc(E.extras)}</div>` : ""}</div>
         </details>` : ""}
+      ${res ? leaseFields(r, E.lease) : ""}
       ${res && r.form === "자가" || st === "취득 완료" || st === "임대 중" ? hMoney("h_price", "매수가 (평가손익 참고)", r.price) : ""}
       ${res || st !== "매도 완료" ? "" : ""}
-      <div class="f two ${E.dates ? "bad" : ""}"><div><label for="h_start">${res ? "들어온 날" : "취득일"}</label><input id="h_start" type="date" value="${esc(r.start || "")}"></div><div><label for="h_end">${res ? "나간 날" : "매도일"}</label><input id="h_end" type="date" value="${esc(r.end || "")}"></div></div>
+      <div class="f two ${E.dates ? "bad" : ""}"><div><label for="h_start">${res ? "들어온 날" : "취득일"}</label><input id="h_start" type="date" value="${esc(r.start || "")}"></div><div><label for="h_end">${res ? "나간 날 (이사한 뒤에)" : "매도일"}</label><input id="h_end" type="date" value="${esc(r.end || "")}"></div></div>
       ${E.dates ? `<div class="ferr">${esc(E.dates)}</div>` : ""}
       <button class="btn" data-act="saveHouse">저장</button>
       ${draft.orig ? `<button class="btn danger" data-act="delHouse">${draft.delArm ? "한 번 더 누르면 삭제돼요 (연결한 자산은 남아요)" : "삭제"}</button>` : ""}`;
@@ -8028,6 +8145,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (v("h_share") !== undefined) { const s = v("h_share").trim(); r.shareA = s === "" ? null : Number(s); }
     for (const [id, k] of [["h_price", "price"], ["h_ploan", "plannedLoan"], ["h_bA", "burdenA"], ["h_bB", "burdenB"]]) { const m = money(id); if (m !== undefined) r[k] = m; }
     for (const [id, k] of [["h_movein", "moveIn"], ["h_cdate", "contractDate"], ["h_start", "start"], ["h_end", "end"]]) if (v(id) !== undefined) r[k] = v(id);
+    readLease(r);
     (r.schedule || []).forEach((x, i) => { if (v("sd_" + i) === undefined) return; x.date = v("sd_" + i); x.label = v("sl_" + i).trim(); x.amount = money("sa_" + i); x.done = $("#sx_" + i).checked; });
     (r.extras || []).forEach((x, i) => { if (v("xn_" + i) === undefined) return; x.name = v("xn_" + i).trim(); x.amount = money("xa_" + i); x.paid = $("#xp_" + i).checked; });
     for (const k of Object.keys(draft.nu)) { const n = draft.nu[k]; if (v("hn_" + k) !== undefined) { n.name = v("hn_" + k).trim(); n.amount = money("ha_" + k); if (v("hc_" + k)) n.cat = v("hc_" + k); } }
@@ -8071,6 +8189,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     }
     if (need.includes("loans") && !(r.loanIds || []).length && !r.noLoan && !OM.PRE_STATUS.includes(OM.homeStatus(r))) draft.err.loans = "대출이 없다면 '대출 없음'을 눌러 주세요";
     if (r.role !== "보유" && r.form === "부모님 댁·가족과 거주") { r.owner = "공동"; r.shareA = 50; }
+    { const le = OM.leaseError(r); if (le) draft.err.lease = le; }
     { const code = OM.housingInputError(r);                // 연결 칸 오류와 함께 한 번에 보여 줌
       if (code) { const [f, msg] = HOUSE_ERR[code] || ["top", code]; if (!draft.err[f]) draft.err[f] = msg; } }
     if (Object.keys(draft.err).length) { sheet(houseSheet()); const el = $(".sheet .bad, .sheet .status"); if (el) el.scrollIntoView({ block: "center" }); return; }   // 실패하면 아무것도 저장하지 않음
@@ -9904,7 +10023,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const today = todayStr(); const hm = houseMonth();
     const rows = (S.housing || []).map((x, i) => ({ x, i }));
     const own = rows.filter((o) => isOwnHome(o.x)), res = rows.filter((o) => !isOwnHome(o.x));
-    const resRow = ({ x, i }) => { const c = OM.housingCalc(S, x, hm); return `<button class="list-item" data-act="house" data-idx="${i}"><span>${esc(x.name || "지금 사는 곳")} <span class="muted">${esc(x.form)}</span></span><span class="amt">${c.status === "정상" ? (c.kind === "family" ? "" : won(c.net)) : st(c.status)}</span></button>`; };
+    const resRow = ({ x, i }) => { const c = OM.housingCalc(S, x, hm); return `<button class="list-item" data-act="house" data-idx="${i}"><span>${esc(x.name || "지금 사는 곳")} <span class="muted">${esc(x.form)}</span></span><span class="amt">${c.status === "정상" ? (c.kind === "family" ? "" : won(c.net)) : st(c.status)}</span></button>${leaseCard(x)}`; };
     return `<section class="hgs" aria-label="보유·계약 주택"><div class="hgs-h"><b>보유·계약 주택</b><button class="link" data-act="houseNew" data-role="보유">＋ 추가</button></div>
       ${own.map(({ x, i }) => homeCard8(x, i, today)).join("") || `<div class="card muted">가진 집이나 분양·매매 계약한 집이 있으면 추가해 주세요</div>`}
       <div class="card flat"><div class="sub-h">지금 사는 곳 <button class="link" data-act="houseNew" data-role="거주">＋ 등록</button></div>${res.map(resRow).join("") || `<div class="muted">전세·월세 등 지금 사는 곳을 등록할 수 있어요</div>`}</div>
@@ -10028,6 +10147,145 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     d.saving = true; const now = new Date().toISOString().slice(0, 16);
     for (const t of r.tx) S.tx.push({ ...t, id: uid(), merchant: t.merchant || "", memo: t.memo || "", createdBy: me(), createdAt: now, updatedAt: now, rev: 1 });
     closeSheet(); save(r.full ? "만기 받은 돈을 기록했어요 · 수령 완료" : "받은 돈을 기록했어요 · 남은 잔액은 계속 만기 관리해요");   // v0.8.3: 완료는 잔액 0일 때만(거래로 계산)
+  }
+
+  // ---------- v0.9.6 전월세 계약 만기·갱신
+  const leaseRO = (h) => h.owner === other() || (h.owner === "공동" && jointRO());
+  const dotD = (d) => d.replace(/-/g, ".");
+  const leaseFind = (id) => (S.housing || []).find((h) => h.id === id);
+  const leaseSet = (h2) => { S.housing = S.housing.map((h) => (h.id === h2.id ? h2 : h)); };
+  function leaseMsg(x) {
+    if (x.dday < 0) return "만기가 지났어요. 계속 살고 있다면 갱신을, 이사했다면 이사 나감을 기록해 주세요.";
+    if (x.next) return `갱신한 계약이 ${ymdLabel(x.next.from)}에 시작해요.`;
+    if (x.told) return x.plan === "move" ? `${ymdLabel(x.told)}에 이사한다고 알렸어요. 만기일에 돌려받을 보증금을 확인해 주세요.` : `${ymdLabel(x.told)}에 집주인에게 알렸어요. 조건이 정해지면 갱신을 기록해 주세요.`;
+    if (x.phase === "late") return "알릴 기한이 지났어요. 서로 연락이 없었다면 같은 조건으로 자동 연장(묵시적 갱신)될 수 있어요.";
+    if (x.phase === "window") return `갱신할지 이사할지 ${ymdLabel(x.noticeBy)}까지 집주인에게 알려 주세요.`;
+    return `${ymdLabel(x.noticeFrom)}부터 갱신이나 이사를 알릴 수 있어요.`;
+  }
+  function leaseCard(h) {
+    const ro = leaseRO(h), id = esc(h.id), t = todayStr();
+    if (!OM.leaseCan(h) || (h.end && h.end <= t)) return "";
+    const x = OM.leaseInfo(S, h, t); const idx = S.housing.indexOf(h);
+    if (!x) return ro ? "" : `<button class="list-item lsadd" data-act="house" data-idx="${idx}"><span>${I("calendar")} 계약 기간을 적으면 만기와 갱신 시기를 알려 드려요</span><span>›</span></button>`;
+    const c = x.cur; const by = !x.told && !x.next && x.dday >= 0 && t <= x.noticeBy;
+    const kv = (l, v) => `<div class="mk"><span>${l}</span><b>${v}</b></div>`;
+    const plan = !ro && !x.next && x.dday >= 0 && x.phase !== "before";
+    const past = x.terms.filter((y) => y !== c && y !== x.next);
+    return `<div class="matbox lease ${x.level}" data-lease="${id}"><div class="mh">${I("calendar")}<span><b>${x.dday < 0 ? "계약 만기 지남" : x.next ? "다음 만기" : "계약 만기"}</b><small>${esc(ymdLabel(x.due))}${x.off ? " · 알림 꺼짐" : ""}</small></span>${ddayBadge(x)}</div>
+      ${x.dday >= 0 ? `<div class="mbar" role="img" aria-label="계약 기간 ${Math.floor(x.rate * 100)}% 지남"><i style="width:${(x.rate * 100).toFixed(1)}%"></i></div>` : ""}
+      <p class="lsmsg">${esc(leaseMsg(x))}</p>
+      <div class="mf">${kv("지금 계약", `${dotD(c.from)} ~ ${dotD(c.to)}`)}
+      ${x.next ? kv(`다음 계약 · ${esc(x.next.how)}`, `${dotD(x.next.from)} ~ ${dotD(x.next.to)}`) : ""}
+      ${x.deposit != null ? kv("보증금", won(x.deposit)) : ""}${c.rent != null ? kv("월세", won(c.rent) + (x.next && x.next.rent != null && x.next.rent !== c.rent ? ` → ${won(x.next.rent)}` : "")) : ""}
+      ${by ? kv("집주인에게 알릴 기한", `${dotD(x.noticeBy)} (${OM.diffDays(t, x.noticeBy)}일 남음)`) : ""}
+      ${x.pend.map((p) => `<div class="mk"><span>${p.amount > 0 ? "더 낼" : "돌려받을"} 보증금 · ${dotD(p.from)}</span><b>${won(Math.abs(p.amount))}</b></div>${ro || p.from > t ? "" : `<button class="link" data-act="lsMoney" data-id="${id}" data-key="${esc(p.key)}">오간 돈 기록하기 ›</button>`}`).join("")}
+      ${kv("계약갱신요구권", x.used ? "사용함" : "아직 안 씀")}
+      ${x.canQuit && !x.told ? `<small>지금은 갱신된 계약이라 만기 전에도 이사를 알릴 수 있고, 집주인이 연락받은 날부터 3개월 뒤 계약이 끝나요.</small>` : ""}</div>
+      ${plan ? `<div class="chips wrap lsplan" role="group" aria-label="만기 계획"><button class="chip ${x.plan === "renew" ? "on" : ""}" aria-pressed="${x.plan === "renew"}" data-act="lsPlan" data-id="${id}" data-v="renew">계속 살래요</button><button class="chip ${x.plan === "move" ? "on" : ""}" aria-pressed="${x.plan === "move"}" data-act="lsPlan" data-id="${id}" data-v="move">이사할래요</button>${x.plan ? `<button class="chip ${x.told ? "on" : ""}" aria-pressed="${!!x.told}" data-act="lsTold" data-id="${id}">${x.told ? "✓ 알렸어요" : "집주인에게 알렸어요"}</button>` : ""}</div>` : ""}
+      ${ro ? "" : `<div class="lsact">${x.next ? `<button class="chip" data-act="lsUndo" data-id="${id}">갱신 기록 취소</button>` : `<button class="chip" data-act="lsRenew" data-id="${id}">갱신 기록</button>`}<button class="chip" data-act="lsOut" data-id="${id}">이사 나감</button><button class="chip" data-act="house" data-idx="${idx}">계약 고치기</button></div>`}
+      ${past.length ? `<details class="lspast"><summary>지난 계약 ${past.length}건</summary>${past.map((y) => `<div class="mk"><span>${dotD(y.from)} ~ ${dotD(y.to)}</span><b>${esc(y.how || "새 계약")}${y.rent ? " · 월세 " + won(y.rent) : ""}</b></div>`).join("")}</details>` : ""}</div>`;
+  }
+  function leaseHome() {
+    const xs = OM.leaseNotices(S, todayStr(), (S.profile[me()] || {}).leaseSeen); if (!xs.length) return "";
+    const x = xs[0]; const m = +x.due.slice(5, 7), d = +x.due.slice(8);
+    const tx = { over: "계약 만기가 지났어요", 0: "오늘 계약 만기예요", "1m": `${m}월 ${d}일 계약 만기예요`, late: "갱신·이사 알릴 기한이 지났어요", by: `${+x.noticeBy.slice(5, 7)}월 ${+x.noticeBy.slice(8)}일까지 갱신·이사를 알려 주세요`, "3m": "갱신할지 이사할지 정할 때예요", "6m": "이제 갱신·이사를 알릴 수 있어요" }[x.stage];
+    return `<div class="mathome leasehome ${x.level}"><button class="mt" data-act="lsGo">${I("key-round")}<span><b>${esc(x.h.name || "지금 사는 곳")}</b> ${tx}</span>${ddayBadge(x)}</button><button class="mx" data-act="lsDismiss" data-id="${esc(x.id)}" data-v="${esc(OM.leaseSeenKey(x))}" aria-label="이 알림 닫기">${I("x")}</button></div>`;
+  }
+  // 집 등록·수정 화면 안의 계약 칸(가장 최근 계약을 고침)
+  function leaseFields(r, err) {
+    if (!OM.leaseCan(r)) return "";
+    const ts = OM.leaseTerms(r), t = ts[ts.length - 1] || {}, L = r.lease || {};
+    return `<div class="lsf ${err ? "bad" : ""}" id="fld_lease"><div class="sub-h">${I("calendar")} 계약 기간${ts.length > 1 ? " (가장 최근 계약)" : ""}</div>
+      <div class="f two"><div><label for="h_lf">계약 시작일</label><input id="h_lf" type="date" value="${esc(t.from || "")}"></div><div><label for="h_lt">만기일</label><input id="h_lt" type="date" value="${esc(t.to || "")}"></div></div>
+      <div class="chips"><button class="chip" data-act="lsYears" data-v="1">시작일부터 1년</button><button class="chip" data-act="lsYears" data-v="2">시작일부터 2년</button></div>
+      ${r.form === "전세" ? "" : hMoney("h_lr", "월세", t.rent)}
+      <label class="checkrow"><input type="checkbox" id="h_lu" ${L.used ? "checked" : ""}>이 집에서 계약갱신요구권을 이미 썼어요</label>
+      <label class="checkrow"><input type="checkbox" id="h_la" ${L.off ? "" : "checked"}>만기와 갱신 시기를 홈에서 알려 주세요</label>
+      ${err ? `<div class="ferr">${esc(err)}</div>` : ""}</div>`;
+  }
+  function readLease(r) {
+    if (!$("#h_lf") || !OM.leaseCan(r)) return;
+    const ts = OM.leaseTerms(r).map((t) => ({ ...t })), t = ts[ts.length - 1] || {}; const f = $("#h_lf").value, to = $("#h_lt").value;
+    const used = $("#h_lu").checked, off = !$("#h_la").checked;
+    const s = $("#h_lr") ? $("#h_lr").value.replace(/[^\d]/g, "") : ""; const rent = s === "" ? null : parseInt(s, 10);
+    if (!ts.length && !f && !to && rent == null && !used) { delete r.lease; return; }
+    if (t.to && t.to !== to) { delete t.told; delete t.plan; }          // 만기일이 바뀌면 예전 통지 표시는 지움
+    t.from = f; t.to = to; if ($("#h_lr")) { if (rent == null) delete t.rent; else t.rent = rent; } if (!ts.length) { t.how = "새 계약"; ts.push(t); }
+    r.lease = { terms: ts, ...(used ? { used } : {}), ...(off ? { off } : {}) };
+  }
+  function openLeaseRenew(id) {
+    const h = leaseFind(id), x = h && OM.leaseInfo(S, h, todayStr()); if (!x || leaseRO(h)) return;
+    const from = OM.isoAdd(x.last.to, 1); const base = x.deposit == null ? null : x.deposit + x.pend.reduce((a, p) => a + p.amount, 0);
+    draft = { kind: "leaserenew", h, x, base, how: "재계약", from, to: OM.leaseEnd(from, 2), rent: x.last.rent != null ? x.last.rent : null, dep: base };
+    sheet(leaseRenewSheet());
+  }
+  function leaseRenewRead() {
+    const d = draft, g = (k) => { const e = $("#" + k); if (!e) return undefined; const s = e.value.replace(/[^\d]/g, ""); return s === "" ? null : parseInt(s, 10); };
+    if (!$("#lr_from")) return; d.from = $("#lr_from").value; d.to = $("#lr_to").value; const r = g("lr_rent"), p = g("lr_dep"); if (r !== undefined) d.rent = r; if (p !== undefined) d.dep = p;
+  }
+  function leaseRenewSheet() {
+    const d = draft, { h, x } = d; const how = OM.LEASE_HOW.slice(1); const auto = d.how === "묵시적 갱신";
+    const cap = [d.base ? `보증금 ${won(OM.leaseCap(d.base))}` : "", x.last.rent ? `월세 ${won(OM.leaseCap(x.last.rent))}` : ""].filter(Boolean).join(", ");
+    const note = { 계약갱신요구권: `${x.used ? "이 집에서 이미 쓴 것으로 적혀 있어요. 요구권은 한 번만 쓸 수 있어요. " : ""}갱신 기간은 2년으로 보고, 5%까지만 올릴 수 있어요${cap ? ` (최대 ${cap})` : ""}. 지역 조례에 따라 더 낮을 수 있어요.`,
+      "묵시적 갱신": "서로 연락 없이 만기가 지나 같은 조건으로 이어진 경우예요. 기간은 2년으로 봐요.", 재계약: "집주인과 새로 합의한 조건을 적어 주세요. 계약갱신요구권은 쓰지 않은 것으로 남아요." }[d.how];
+    return `<h2>갱신 기록<button data-act="close" aria-label="닫기">✕</button></h2>
+      <div class="f"><label>갱신 방법</label><div class="chips wrap">${how.map((k) => `<button class="chip ${d.how === k ? "on" : ""}" aria-pressed="${d.how === k}" data-act="lsHow" data-v="${k}">${k}</button>`).join("")}</div><p class="note keep">${esc(note)}</p></div>
+      <div class="f two"><div><label for="lr_from">새 계약 시작일</label><input id="lr_from" type="date" value="${esc(d.from)}"></div><div><label for="lr_to">새 만기일</label><input id="lr_to" type="date" value="${esc(d.to)}"></div></div>
+      ${auto ? "" : `${d.base != null ? hMoney("lr_dep", `새 보증금 (지금 ${won(d.base)})`, d.dep) : ""}${h.form === "전세" ? "" : hMoney("lr_rent", "새 월세", d.rent)}`}
+      ${auto || d.base == null ? "" : `<p class="note keep">보증금이 바뀌면 차액을 예정으로 두고, 실제로 오간 날 계좌를 골라 기록해요.</p>`}
+      <div id="err" class="warn" style="font-size:12.5px"></div><button class="btn" data-act="lsRenewSave">저장</button>`;
+  }
+  function leaseRenewSave() {
+    leaseRenewRead(); const d = draft, auto = d.how === "묵시적 갱신"; const h = leaseFind(d.h.id); if (!h) return closeSheet();
+    if (!auto && d.base != null && d.dep == null) { $("#err").textContent = "새 보증금을 적어 주세요(그대로면 지금 금액)"; return; }
+    const chg = auto || d.base == null ? 0 : d.dep - d.base; const rent = auto ? d.x.last.rent : d.rent;
+    const r = OM.leaseRenew(h, { from: d.from, to: d.to, how: d.how, rent, chg }); if (!r.ok) { $("#err").textContent = r.why; return; }
+    leaseSet(r.house); closeSheet(); ui.keepScroll = true;
+    const fx = rent !== d.x.last.rent && (S.fixed || []).some((f) => /월세/.test((f.name || "") + (f.cat || "")) && (!f.end || f.end >= todayStr().slice(0, 7)));
+    save("갱신을 기록했어요" + (fx ? " · 고정비의 월세 금액도 고쳐 주세요" : ""));
+    if (chg && d.from <= todayStr()) openLeaseMoney(h.id, OM.leaseKey(h, r.term));
+  }
+  function openLeaseMoney(id, key) {
+    const h = leaseFind(id), x = h && OM.leaseInfo(S, h, todayStr()); if (!x || leaseRO(h)) return;
+    const p = key && x.pend.find((q) => q.key === key); if (key && !p) return;
+    draft = { kind: "leasemoney", h, x, p, out: !key, date: p ? p.from : x.dday < 0 ? x.due : todayStr(), amt: p ? Math.abs(p.amount) : x.deposit || 0, acct: "" };
+    sheet(leaseMoneySheet());
+  }
+  function leaseMoneySheet() {
+    const d = draft; const plus = d.p && d.p.amount > 0; const has = !d.out || d.x.deposit > 0;
+    const accts = accounts().filter((a) => !a.redacted && canEdit(a.owner) && a.id !== d.h.depositId);
+    return `<h2>${d.out ? "이사 나감" : plus ? "더 낸 보증금" : "돌려받은 보증금"}<button data-act="close" aria-label="닫기">✕</button></h2>
+      <div class="f"><label for="lm_d">${d.out ? "이사 나간 날" : "돈이 오간 날"}</label><input id="lm_d" type="date" class="dateinp" value="${esc(d.date)}"></div>
+      ${has ? `${d.out ? hMoney("lm_a", `돌려받은 보증금 (보증금 ${won(d.x.deposit)})`, d.amt) : `<div class="kv"><span>금액</span><b>${won(d.amt)}</b></div>`}
+      <div class="f"><label for="lm_ac">${plus ? "돈이 나간" : "돈을 받은"} 계좌</label><select id="lm_ac"><option value="">고르기</option>${accts.map((a) => `<option value="${esc(a.id)}" ${d.acct === a.id ? "selected" : ""}>${esc(a.name || "계좌")} · ${esc(nm(a.owner))}</option>`).join("")}<option value="__done" ${d.acct === "__done" ? "selected" : ""}>이미 거래로 적었어요</option>${d.out ? `<option value="__later" ${d.acct === "__later" ? "selected" : ""}>아직 못 받았어요</option>` : ""}</select></div>
+      <p class="note keep">보증금은 계좌와 보증금 사이를 옮긴 돈으로 남아요. 소비나 수입에는 들어가지 않아요.${d.out && (d.h.loanIds || []).length ? " 전세대출을 갚았다면 거래에서 대출 상환으로 따로 적어 주세요." : ""}</p>` : ""}
+      ${d.out ? `<p class="note keep">이날부터 이 집은 '지금 사는 곳'에서 빠지고 만기 알림도 끝나요. 새 집은 따로 등록해 주세요.</p>` : ""}
+      <div id="err" class="warn" style="font-size:12.5px"></div><button class="btn" data-act="lsMoneySave">기록</button>`;
+  }
+  function leaseMoneySave() {
+    const d = draft; if (d.saving) return; const h = leaseFind(d.h.id); if (!h) return closeSheet(); const bad = (m) => { $("#err").textContent = m; };
+    d.date = $("#lm_d").value; if ($("#lm_ac")) d.acct = $("#lm_ac").value; if ($("#lm_a")) d.amt = parseInt($("#lm_a").value.replace(/[^\d]/g, "") || "0", 10);
+    const t0 = todayStr(); if (!OM.validDate(d.date)) return bad("날짜를 확인해 주세요"); if (d.date > t0) return bad("오늘 이후 날짜로는 기록할 수 없어요. 돈이 오가거나 이사한 뒤에 적어 주세요");
+    if (d.out && ((h.start && d.date <= h.start) || d.date <= d.x.cur.from)) return bad("이사 나간 날은 계약 시작일보다 뒤여야 해요");
+    let h2 = h, tx = null; const has = !!$("#lm_ac"); if (has && !d.acct) return bad("계좌를 골라 주세요");
+    if (has && !["__done", "__later"].includes(d.acct)) {
+      const r = OM.leaseMoneyTx(S, h, { amount: d.out ? -d.amt : d.p.amount, date: d.date, acct: d.acct, key: d.out ? h.id + "|out" : d.p.key, out: d.out }, me(), t0); if (!r.ok) return bad(r.why); tx = r.tx;
+    } else if (d.p) h2 = { ...h, lease: { ...h.lease, terms: OM.leaseTerms(h).map((t) => (OM.leaseKey(h, t) === d.p.key ? { ...t, chgDone: true } : t)) } };
+    if (d.out) h2 = { ...h2, end: d.date };
+    d.saving = true; const now = new Date().toISOString().slice(0, 16);
+    if (tx) S.tx.push({ ...tx, id: uid(), merchant: tx.merchant || "", memo: tx.memo || "", createdBy: me(), createdAt: now, updatedAt: now, rev: 1 });
+    if (h2 !== h) leaseSet(h2); closeSheet(); ui.keepScroll = true;
+    save(d.out ? (d.acct === "__later" ? "이사 나감을 기록했어요 · 보증금은 받을 때까지 자산에 남아요" : "이사 나감을 기록했어요") : "보증금을 기록했어요");
+  }
+  function leasePatch(id, f) {
+    const h = leaseFind(id); if (!h || leaseRO(h)) return; const ts = OM.leaseTerms(h).map((t) => ({ ...t })); if (!ts.length) return; f(ts[ts.length - 1]);
+    leaseSet({ ...h, lease: { ...h.lease, terms: ts } }); ui.keepScroll = true; save();
+  }
+  function leaseUndoDo(b, id) {
+    const h = leaseFind(id), x = h && OM.leaseInfo(S, h, todayStr()); if (!x || !x.next || leaseRO(h)) return;
+    if ((S.tx || []).some((t) => t.leaseOf === OM.leaseKey(h, x.next))) return toast("이 갱신으로 오간 보증금 거래가 있어요. 그 거래를 먼저 지워 주세요");
+    if (b.dataset.arm !== "1") { b.dataset.arm = "1"; b.textContent = "한 번 더 누르면 취소돼요"; return; }
+    leaseSet(OM.leaseUndo(h)); ui.keepScroll = true; save("갱신 기록을 취소했어요");
   }
 
   // ---------- 항목 상세: 현재 잔액 · 최근 입출금 · 잔액 변경 이력 · 전체 거래 · 정보 수정 · 잔액 맞추기
@@ -10405,6 +10663,18 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       case "nlOk": { if (!draft || !draft.nl) return; readDraft(); draft.nl.conf = { ...(draft.nl.conf || {}), [ds.f]: true }; return sheet(txSheet()); }
       case "matAl": return matToggle(+ds.v);
       case "matDismiss": { const k = me(); const seen = { ...((S.profile[k] || {}).matSeen || {}), [ds.id]: ds.stage }; S.profile = { ...S.profile, [k]: { ...S.profile[k], matSeen: seen } }; ui.keepScroll = true; return save(); }
+      case "lsGo": closeSheet(); ui.assetMain = "house"; ui.realty = "own"; go("assets"); { const el = $("[data-lease]"); if (el) el.scrollIntoView({ block: "center" }); } return;
+      case "lsDismiss": { const k = me(); S.profile = { ...S.profile, [k]: { ...S.profile[k], leaseSeen: { ...((S.profile[k] || {}).leaseSeen || {}), [ds.id]: ds.v } } }; ui.keepScroll = true; return save(); }
+      case "lsPlan": return leasePatch(ds.id, (t) => { if (t.plan === ds.v) { delete t.plan; delete t.told; } else { if (t.plan) delete t.told; t.plan = ds.v; } });
+      case "lsTold": return leasePatch(ds.id, (t) => { if (t.told) delete t.told; else t.told = todayStr(); });
+      case "lsYears": { const f = $("#h_lf").value || $("#h_start").value; if (!OM.validDate(f)) return toast("계약 시작일을 먼저 적어 주세요"); $("#h_lf").value = f; $("#h_lt").value = OM.leaseEnd(f, +ds.v); return; }
+      case "lsRenew": return openLeaseRenew(ds.id);
+      case "lsHow": leaseRenewRead(); draft.how = ds.v; return sheet(leaseRenewSheet());
+      case "lsRenewSave": return leaseRenewSave();
+      case "lsUndo": return leaseUndoDo(b, ds.id);
+      case "lsOut": return openLeaseMoney(ds.id, null);
+      case "lsMoney": return openLeaseMoney(ds.id, ds.key);
+      case "lsMoneySave": return leaseMoneySave();
       case "matRecv": return openMatRecv(ds.id);
       case "matRecvSave": return matRecvSave();
       case "aqLoans": acqRead(); draft.aqLoans = ds.v === "repay" ? "repay" : "carry"; return sheet(acquireSheet());
