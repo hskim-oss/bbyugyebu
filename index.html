@@ -1564,6 +1564,35 @@ main>.btn.sub,main .card.flat+.btn.sub{background:var(--k-surface);border:1px so
 @media (max-width:360px){.k-adds{grid-template-columns:1fr 1fr}}
 main .card .k-group{padding:0;border-radius:0;background:none}.k-ph .ptitle svg{display:none}
 .idot{font-size:calc(10px * var(--ts))}
+/* ============================================================ v0.11 조회 화면 정보 위계
+   핵심 숫자 → 기준·상태 → 자주 하는 일 → 접어 둔 보조 정보. 같은 묶음은 한 표면 안에서 줄로 나눈다 */
+.k-sum{background:var(--k-surface);border-radius:18px;margin-bottom:12px;padding:0 16px}
+.k-sum .nwcard{background:none;border-radius:0;margin:0;padding:16px 0 14px}.k-sum .nwcard .l,.nwhero .l{font-size:var(--k-f2)}.k-sum .nwcard .v,.nwhero .v{font-size:calc(28px * var(--ts))}
+.k-sum .hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:0 16px;margin:0}.k-sum .hk{background:none;border-radius:0;border-top:1px solid var(--k-border);padding:12px 0;min-height:58px;gap:3px}
+.k-sum .hk .k svg{display:none}.k-sum .hk .n{font-size:calc(17px * var(--ts))}.k-sum:not(.ana) .hk:nth-child(n+3) .n{font-size:var(--k-f1);font-weight:600}
+.k-sum.ana{padding:4px 16px 12px;margin-top:10px}.k-sum.ana .hk{border-top:0;padding-bottom:6px}.k-sum.ana .hk:first-child .n{font-size:calc(24px * var(--ts))}.k-sum.ana .hk:last-child .n{line-height:calc(29px * var(--ts))}
+.k-sum .cmpnote{margin:0;gap:6px;flex-wrap:wrap;justify-content:space-between;font-size:var(--k-f2)}.k-sum .cmpnote .s{font-weight:600}.k-sum .cmpnote small{margin:0;color:var(--k-text2)}
+.k-donut .dinfo:not(.sel):empty,.k-donut .dinfo:has(>span:empty){display:none}
+.arow8 .basis7{background:none;border:0;padding:0 2px;min-height:44px;color:var(--k-text2);font-size:var(--k-f3)}.arow8 .basis7.on{color:var(--k-accent-dk)}
+.k-days{background:var(--k-surface);border-radius:18px;padding:4px 14px;margin-bottom:12px}.k-days .dgrp{background:none;border-radius:0;margin:0;padding:0}.k-days .dgrp+.dgrp{border-top:6px solid var(--k-page);margin:0 -14px;padding:0 14px}
+.k-days .day{border:0;padding:10px 0 0;color:var(--k-text2)}.tx .mid small .idot{vertical-align:middle;margin-top:-2px}
+main details.card{padding-top:4px;padding-bottom:4px}main details.card>summary{min-height:48px}main details.card[open]{padding-bottom:12px}
+.card>.list-item:last-child,.card>.ccard:last-child,.ilist>.irow:last-child{border-bottom:0}
+.card .ccard.c7{border-radius:0;padding:14px 0;margin:0;border-top:1px solid var(--k-border)}.card h3+.ccard.c7{border-top:0;padding-top:4px}.c7 .cbig b{font-size:calc(20px * var(--ts))}
+.arow7 .mid .k-mat{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;color:var(--k-text2);margin-top:2px;flex-wrap:wrap}.k-mbar{display:block;height:4px;border-radius:2px;background:#E8EBEF;overflow:hidden;margin-top:6px;max-width:220px}.k-mbar i{display:block;height:100%;background:var(--save,#5F8C70)}
+.list-item.arow7{min-height:50px;padding:9px 0}.savtgw{margin:0 0 2px}.savtg{background:none;border:0;min-height:44px;color:var(--k-text2);padding:0 4px;font-size:var(--k-f3)}
+/* 상세 시트 */
+.sheet .ibig{border:0;margin:0 4px 12px;padding:4px 0 0}.sheet .ibig b{font-size:calc(28px * var(--ts))}
+.sheet .matbox,.sheet .matbox.orange,.sheet .matbox.red,.sheet .matbox.over,.sheet .matbox.done{background:var(--k-surface);border:0;border-radius:var(--k-r);padding:14px;margin:0 0 12px}.sheet .matbox .mh>svg{display:none}.sheet .matbox .mh b{font-size:var(--k-f1);margin-top:2px}.sheet .matbox .mh small{color:var(--k-text2)}
+.sheet .matbox .mh .k-pc{font-size:calc(17px * var(--ts));flex:none}.sheet .matbox .mbar{background:#E8EBEF;margin:12px 0 0}.sheet .matbox .mbar i{background:var(--save,#5F8C70)}.sheet .matbox .mf{border-color:var(--k-border);margin-top:12px;padding-top:10px;gap:6px}.sheet .matbox .mk{font-size:var(--k-f2)}.sheet .matbox .mf:empty,.sheet .matbox .mf:not(:has(*)){display:none}
+.k-exp{background:var(--k-surface);border-radius:var(--k-r);padding:12px 14px!important;margin-bottom:12px;align-items:center!important}.k-exp small{display:block;color:var(--k-text2);font-size:var(--k-f3);margin-top:2px}
+.sheet .btns2{margin:0 0 16px}.sheet .btns2 .btn{margin:0;flex:1}.k-group>.k-one,.k-one{display:flex;align-items:center;justify-content:space-between;min-height:var(--k-row)}.k-one>label{margin:0!important;font-size:var(--k-f1)!important;color:var(--k-text)!important}
+/* 메뉴·설정 */
+.menupage .mg,.drawer .mg{border:0;margin-bottom:12px}.menupage .mgh{min-height:40px}.menupage .mgh>.lu,.menupage .mgh .chev{display:none}.menupage .mgh b{font-size:var(--k-f2);color:var(--k-text2)}
+.menupage .mgb>div,.menupage .mfoot{background:var(--k-surface);border-radius:var(--k-r);padding:0 14px}.menupage .mi{padding:0;min-height:50px;border-radius:0;font-size:var(--k-f1)}.menupage .mi+.mi{border-top:1px solid var(--k-border)}
+.mi .mv{color:var(--k-text2);font-size:var(--k-f2)}.menupage .mi::after{content:"";width:7px;height:7px;border:solid #A3ABB5;border-width:1.6px 1.6px 0 0;transform:rotate(45deg);flex:none;margin:0 2px 0 -4px}.menupage .mver{padding:12px 0}
+.sheet h2.k-title>.sht:not(:first-child){flex:none}.sheet h2.k-title,.k-exp,.kv,.cmpnote,.arow7 .mid small{word-break:keep-all;overflow-wrap:anywhere}
+.ccard.c7{word-break:keep-all}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6980,7 +7009,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY;
 
 
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.10.0" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.11.0" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -7302,10 +7331,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     html = homeLayout(blocks);
     return `${top()}<main class="homev5">
       <div class="hprof">${avatar("A")}${avatar("B")}<div class="hn"><b>${namesHTML()}</b><small>${esc(p.motto || "")}</small></div>${dd ? `<span class="dd">${dd}</span>` : ""}</div>
-      <button class="nwcard" data-tab="assets"><span class="l">우리 순자산 · ${nwD === todayStr() ? "오늘 기준" : `${+nwD.slice(5, 7)}월 말`}</span>
+      <section class="k-sum" aria-label="자산과 이번 달 요약"><button class="nwcard" data-tab="assets"><span class="l">우리 순자산 · ${nwD === todayStr() ? "오늘 기준" : `${+nwD.slice(5, 7)}월 말`}</span>
         <span class="row"><span class="v ${cls(netV)}"${netV == null ? "" : ` data-num="nw" data-v="${netV}"`}>${netV == null ? "아직 없어요" : won(netV)}${shown.status === "미확정" ? ' <span class="pill">미확정</span>' : ""}</span>${sp}</span>
         ${chg != null ? `<span class="s ${chg >= 0 ? "up" : "down"}">지난달 말보다 ${chg >= 0 ? "+" : ""}${won(chg)}</span>` : shown.net == null ? `<span class="s">통장 하나만 등록하면 계산돼요</span>` : ""}</button>
-      ${kpis}
+      ${kpis}</section>
       ${shortHtml}
       ${leaseHome()}${matHome()}
       ${html}
@@ -7528,8 +7557,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     let body;
     if (ui.txSeg === "list") {
       const byDay = {}; list.forEach((t) => (byDay[t.date] = byDay[t.date] || []).push(t));
-      body = Object.keys(byDay).length ? Object.entries(byDay).map(([d, ts]) => `<section class="dgrp"><div class="day"><span>${+d.slice(5, 7)}월 ${+d.slice(8)}일</span><span>순소비 ${wonE(ts.reduce((s, t) => s + (OM.txError(t) ? 0 : OM.netSpend(t)), 0))}</span></div>
-        ${ts.map(txRow).join("")}</section>`).join("") : `<div class="empty">조건에 맞는 거래가 없어요${S.tx.length ? "" : "<br>오른쪽 아래 ＋로 첫 거래를 적어 보세요"}</div>`;
+      body = Object.keys(byDay).length ? `<div class="k-days">` + Object.entries(byDay).map(([d, ts]) => `<section class="dgrp"><div class="day"><span>${+d.slice(5, 7)}월 ${+d.slice(8)}일 ${"일월화수목금토"[new Date(d + "T00:00:00Z").getUTCDay()]}</span>${ts.filter((t) => !OM.txError(t) && OM.netSpend(t)).length > 1 ? `<span>순소비 ${wonE(ts.reduce((s, t) => s + (OM.txError(t) ? 0 : OM.netSpend(t)), 0))}</span>` : ""}</div>
+        ${ts.map(txRow).join("")}</section>`).join("") + "</div>" : `<div class="empty">조건에 맞는 거래가 없어요${S.tx.length ? "" : "<br>오른쪽 아래 ＋로 첫 거래를 적어 보세요"}</div>`;
     } else if (ui.txSeg === "cal") body = calendarPage();
     else body = analysisPage();
     const fcount = ["wallet", "means", "scope", "cat"].filter((k) => f[k]).length;
@@ -7676,9 +7705,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const stack = pos.length ? `<div class="stack">${pos.map((r, i) => `<i style="flex:${r.net};background:${CAT_PAL[i % 8]}"></i>`).join("")}</div>` : "";
     const diffTxt = c.hasPrev ? (c.diff ? `<div class="s ${c.diff > 0 ? "neg" : "pos"}">${esc(c.cmp.name)}보다 ${won(Math.abs(c.diff))} ${c.diff > 0 ? "더" : "덜"} 썼어요</div>` : `<div class="s muted">${esc(c.cmp.name)}${josaWa(c.cmp.name)} 같아요</div>`) : `<div class="s muted">${esc(c.cmp.name)} 기록 없음</div>`;
     const fd = (d) => `${+d.slice(5, 7)}.${+d.slice(8)}`;
-    const cmpNote = `<div class="cmpnote ${c.cmp.partial ? "ongoing" : ""}">${I(c.cmp.partial ? "clock" : "git-compare")} ${esc(c.cmp.name)}${c.cmp.partial ? " 같은 날까지" : ""}와 비교 <small>${c.cmp.from ? esc(fd(c.cmp.from) + "~" + fd(c.cmp.upto || c.cmp.to)) : ""}</small></div>`;
+    const cmpNote = `<div class="cmpnote">${diffTxt}<small>${c.cmp.from ? esc(fd(c.cmp.from) + "~" + fd(c.cmp.to) + " 대비") : ""}</small></div>`;
     // 수입·지출 합계
-    const sums = `<div class="hgrid two"><div class="hk"><span class="k">${I("arrow-down-left")}수입</span><span class="n">${won(cur.income)}</span></div><div class="hk"><span class="k">${I("arrow-up-right")}순지출</span><span class="n">${won(cur.spend)}</span></div></div>
+    const sums = `<section class="k-sum ana"><div class="hgrid two"><div class="hk"><span class="k">순지출</span><span class="n">${won(cur.spend)}</span></div><div class="hk"><span class="k">수입</span><span class="n">${won(cur.income)}</span></div></div>${cmpNote}</section>
       ${ui.anaWho === me() || ui.anaWho === "공동" ? "" : `<details class="itip scope8"><summary>${I("lock")} 공개된 기록 기준</summary><p>${esc(nm(other()))}님이 '나만 보기'로 둔 거래는 들어가지 않아요.${cur.sums ? ` '합계만 공개' 거래는 기간 합계로만 넣었어요.` : ""}${cur.sumsSkipped ? ` 고른 기간이 가계부 기간과 달라 '합계만 공개' 거래 합계 ${cur.sumsSkipped}건은 넣지 않았어요.` : ""}</p></details>`}`;
     // 사람별: 나 / 배우자 / 공동생활비 (전체 보기일 때만)
     const W = cur.who, wt = Math.max(1, W.me + W.spouse + W.joint);
@@ -7698,8 +7727,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const N = ui.anaListN || 20; const L = cur.list;
     const list = `<details class="card flat anal" ${ui.anaListOpen ? "open" : ""}><summary data-act="anaList"><b>거래 목록</b> <small class="muted">${L.length}건</small></summary>${L.slice(0, N).map(txRow).join("") || '<div class="muted">이 기간 거래가 없어요</div>'}${L.length > N ? `<button class="btn sub" data-act="anaMore">${L.length - N}건 더 보기</button>` : ""}</details>`;
     void stack;
-    return `${donut(cur, c, pos, diffTxt)}${cmpNote}
-      ${sums}${who}${graph}<details class="card flat bars" ${ui.anaBars ? "open" : ""}><summary data-act="anaBars"><b>${I("chart-bar")} 분류별 막대로 보기</b> <small class="muted">금액 · 비중 · 지난 기간 대비</small></summary>${rows || '<div class="empty">이 기간 소비가 없어요</div>'}</details>${list}`;
+    return `${sums}<div class="card flat k-donut">${donut(cur, c, pos, "")}</div>${who}${graph}<details class="card flat bars" ${ui.anaBars ? "open" : ""}><summary data-act="anaBars"><b>${I("chart-bar")} 분류별 막대로 보기</b> <small class="muted">금액 · 비중 · 지난 기간 대비</small></summary>${rows || '<div class="empty">이 기간 소비가 없어요</div>'}</details>${list}`;
   }
   // v0.6 도넛 차트: 중앙 합계, 조각·범례를 누르면 아래 정보 영역에 분류 상세(툴팁 대신, 작은 화면에서도 겹치지 않음)
   const josaWa = (w) => { const ch = String(w || "").trim().slice(-1).charCodeAt(0); return ch >= 0xac00 && ch <= 0xd7a3 && (ch - 0xac00) % 28 ? "과" : "와"; };
@@ -10152,12 +10180,19 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       default: return go(PAGES[k] ? k : "home");
     }
   }
+  // 메뉴 오른쪽에 보여 줄 지금 값(저장된 설정 그대로)
+  function menuVal(k) {
+    if (k === "display") return (THEMES.find((x) => x[0] === (myUI().theme || "sky")) || THEMES[0])[1];
+    if (k === "ledger") { const c = OM.ledgerCfg(S); return c.mode === "calendar" || c.day === 1 ? "1일~말일" : `매월 ${c.day}일 시작`; }
+    if (k === "couple") { const m = OM.manageState(S).mode; return m === "single" ? "한 사람이 관리" : OM.MANAGE_LABEL[m].replace("해요", ""); }
+    return "";
+  }
   function menuHTML(inDrawer) {
     const cur = curMenuKey(); const open = ui.menuOpen || (ui.menuOpen = new Set());
     const curGroup = cur && MENU_ITEMS[cur] ? MENU_ITEMS[cur].group : "";
     if (inDrawer && curGroup && !ui.menuTouched) open.add(curGroup);      // 현재 위치의 그룹만 펼쳐 둠(나머지는 접힘)
     const p = S.profile; const dd = p.wedding ? OM.dateDiff(p.wedding, todayStr()) : null;
-    const item = ([k, i, l]) => `<button class="mi ${cur === k ? "on" : ""}" data-mgo="${k}" ${PAGES[k] ? `data-tab="${k}"` : ""} ${cur === k ? 'aria-current="page"' : ""}>${I(i)}<span>${esc(l)}</span>${cur === k ? `<i class="dot" aria-hidden="true"></i>` : ""}</button>`;
+    const item = ([k, i, l]) => `<button class="mi ${cur === k ? "on" : ""}" data-mgo="${k}" ${PAGES[k] ? `data-tab="${k}"` : ""} ${cur === k ? 'aria-current="page"' : ""}>${I(i)}<span>${esc(l)}</span>${menuVal(k) ? `<small class="mv">${esc(menuVal(k))}</small>` : ""}${cur === k ? `<i class="dot" aria-hidden="true"></i>` : ""}</button>`;
     const head = `<div class="mhead"><div class="mprof">${avatar("A", 36)}${avatar("B", 36)}<div class="mn"><b>${namesHTML()}</b><small>${esc(nm(me()))}님으로 보는 중${dd != null && dd >= 0 ? ` · 결혼 D+${dd.toLocaleString("ko-KR")}` : ""}</small></div></div>
       <div class="mshort">${myShort().map((k) => { const it = MENU_ITEMS[k]; return `<button data-mgo="${k}" class="${cur === k ? "on" : ""}">${I(it.icon)}<span>${esc(it.label.replace("·", "·​"))}</span></button>`; }).join("")}<button class="medit" data-act="shortEdit" aria-label="바로가기 편집">${I("pencil")}<span>편집</span></button></div></div>`;
     const groups = MENU.map((g) => { const on = !inDrawer || open.has(g.id);
@@ -10562,7 +10597,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const savKind = (a) => { if (!a || a.redacted || a.kind !== "자산") return ""; const n = String(a.name || "");
     if (/공제/.test(n)) return "공제"; if (a.category === "적금") return "적금";
     if (a.category === "예금" && (a.mat || (/정기|예금/.test(n) && !/통장|급여|생활비|용돈|입출금/.test(n)))) return "예금"; return ""; };
-  const savCards = () => myUI().savView !== "list";
+  const savCards = () => myUI().savView === "cards";
   function savCard(x) {
     const a = x.a; const k = savKind(a); const ins = OM.instOf(S, a.inst); const mi = OM.matInfo(S, a, todayStr());
     const g = k === "적금" ? goalsLinking(a.id).map((o) => o.g).find((gg) => (S.goals || []).includes(gg)) : null;
@@ -10607,7 +10642,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (x.auto) { const c = x.card; return `<button class="list-item arow7" data-card="${esc(c.id)}"><span class="arow">${instDot(OM.instOf(S, c.inst || OM.ISSUER_INST[c.issuer]))}<span class="mid"><b>${esc(cardName(c))}</b>${x.credit ? `<small>더 낸 카드값 · 다음 청구에서 빠져요</small>` : x.instRemain ? `<small>할부 ${won(x.instRemain)} 포함</small>` : c.redacted ? `<small>금액만 공개</small>` : ""}</span></span><span class="amt">${x.value && !x.credit ? "-" : ""}${won(x.value)}${visBadge(c.vis, c.owner)}</span></button>`; }
     const a = x.a; const ins = a.redacted ? null : OM.instOf(S, a.inst);
     const sub = a.redacted ? "금액만 공개" : x.source === "snap" ? `${+String(x.month).slice(5)}월 말 기록` : x.fx ? esc(OM.fmtFx(x.fx.units, x.fx.ccy)) : "";
-    return `<button class="list-item arow7 ${a.redacted ? "locked" : ""}" data-item="${esc(a.id)}"><span class="arow">${a.redacted ? `<span class="idot none">${I("coins")}</span>` : ins ? instDot(ins) : `<span class="idot none">${I((OM.regTypeOf(a) || {}).icon || "wallet")}</span>`}<span class="mid"><b>${a.redacted ? "비공개 항목" : esc(a.name || "")}</b>${(() => { const who = (ui.assetTab || "전체") === "전체" && a.owner !== "공동" && !String(a.name || "").includes(nm(a.owner)) ? `<span class="tw ${esc(a.owner)}">${esc(nm(a.owner))}</span>` : ""; return who || sub ? `<small>${who}${who && sub ? " · " : ""}${sub}</small>` : ""; })()}</span></span><span class="amt">${x.fx && !x.fx.rate ? `<small class="muted">환율 미확인</small>` : `${x.kind === "부채" ? "-" : ""}${won(x.value)}`}${a.redacted ? "" : visBadge(a.vis, a.owner)}</span></button>`;
+    return `<button class="list-item arow7 ${a.redacted ? "locked" : ""}" data-item="${esc(a.id)}"><span class="arow">${a.redacted ? `<span class="idot none">${I("coins")}</span>` : ins ? instDot(ins) : `<span class="idot none">${I((OM.regTypeOf(a) || {}).icon || "wallet")}</span>`}<span class="mid"><b>${a.redacted ? "비공개 항목" : esc(a.name || "")}</b>${(() => { const who = (ui.assetTab || "전체") === "전체" && a.owner !== "공동" && !String(a.name || "").includes(nm(a.owner)) ? `<span class="tw ${esc(a.owner)}">${esc(nm(a.owner))}</span>` : ""; return who || sub ? `<small>${who}${who && sub ? " · " : ""}${sub}</small>` : ""; })()}${a.redacted ? "" : matLine(a)}</span></span><span class="amt">${x.fx && !x.fx.rate ? `<small class="muted">환율 미확인</small>` : `${x.kind === "부채" ? "-" : ""}${won(x.value)}`}${a.redacted ? "" : visBadge(a.vis, a.owner)}</span></button>`;
   }
   function assetStatus() {
     const date = sheetDate(); const tab = ui.assetTab || "전체", view = ui.assetView || "list";
@@ -10631,7 +10666,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         : `<div class="seg"><button data-aview="list" class="${view === "list" ? "on" : ""}">${I("list")} 목록</button><button data-aview="bs" class="${view === "bs" ? "on" : ""}">${I("columns-2")} 재무상태표</button></div>${view === "list" && sh.items.some((x) => !x.auto && savKind(x.a)) ? `<div class="savtgw">${savToggle()}</div>` : ""}
       ${sh.stale ? `<button class="softrow" data-act="linkAll">${I("refresh-cw")}<span>월말 기록만 있는 항목 ${sh.stale}개 · 자동 계산으로 이어 받기</span>${I("chevron-right")}</button>` : ""}
       ${view === "bs" ? `<div class="bs">${col("자산", sh.asset)}<div>${col("부채", sh.debt)}<div class="netbox"><div class="k">순자산</div><div class="n ${cls(sh.net)}">${won(sh.net)}</div><div class="s">자산 − 부채</div></div></div></div>` : `<div class="card flat">${list}</div>`}`}
-      ${empty ? "" : matList(tab)}
+      ${empty || view === "list" ? "" : matList(tab)}
       <button class="btn sub" data-tab="accounts">${I("settings")} 자산 등록·관리</button>
       ${infoTip("계산 기준", "카드 미결제와 할부 남은 원금은 카드에서 자동으로 계산돼요. 예정 거래는 잔액에 넣지 않아요.")}
       ${scopeNote("순자산과 합계")}`;
@@ -10808,8 +10843,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const x = OM.matInfo(S, a, todayStr()); if (!x) return "";
     const ro = !canEdit(a.owner) && !OM.canManage(S, me(), a.owner, a);
     if (x.done) return `<div class="matbox done"><div class="mh">${I("calendar-check")}<span><b>만기 수령 기록</b><small>${esc(ymdLabel(x.done))} · 만기일 ${esc(ymdLabel(x.due))}</small></span></div></div>`;
-    return `<div class="matbox ${x.level}"><div class="mh">${I("calendar")}<span><b>${x.dday < 0 ? "만기 지남" : "만기 예정"}</b><small>${esc(ymdLabel(x.due))}${x.alerts.length ? "" : " · 알림 꺼짐"}</small></span>${ddayBadge(x)}</div>
-      ${x.rate != null ? `<div class="mbar" role="img" aria-label="가입 기간 ${Math.floor(x.rate * 100)}% 경과"><i style="width:${(x.rate * 100).toFixed(1)}%"></i></div><div class="mk"><span>가입 기간 ${Math.floor(x.rate * 100)}% 경과</span></div>` : ""}
+    return `<div class="matbox ${x.level}"><div class="mh">${I("calendar")}<span><small>${x.dday < 0 ? "만기 지남" : "만기일"}${x.alerts.length ? "" : " · 알림 꺼짐"}</small><b>${esc(ymdLabel(x.due))}</b></span>${ddayBadge(x)}</div>
+      ${x.rate != null ? `<div class="mbar" role="img" aria-label="가입 기간 ${Math.floor(x.rate * 100)}% 경과"><i style="width:${(x.rate * 100).toFixed(1)}%"></i></div>` : ""}
       <div class="mf">${x.amount != null ? `<div class="mk"><span>예상 만기 수령액</span><b>${wonE(x.amount)}</b></div>` : ""}
       ${x.dday <= 7 && !ro ? `<button class="link" data-act="matRecv" data-id="${esc(a.id)}">받은 돈 기록하기 ›</button>` : ""}</div></div>`;
   }
@@ -10818,6 +10853,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const xs = OM.maturityList(S, todayStr(), okO); if (!xs.length) return "";
     return `<div class="card flat matlist"><h3>만기 예정 자산</h3>${xs.map((x) => `<button class="list-item mrow" data-item="${esc(x.id)}"><span class="arow"><span class="idot none">${I("calendar")}</span><span class="mid"><b>${esc(x.a.name || "")}</b><small>${esc(x.due.replace(/-/g, "."))}</small></span></span><span class="amt">${won(OM.itemValue(S, x.a, todayStr()).value)}${ddayBadge(x)}</span></button>`).join("")}</div>`;
   }
+  // 만기가 있는 항목의 목록 줄: 만기일 · D-day · 가입 기간 막대
+  function matLine(a) { const x = OM.matInfo(S, a, todayStr()); if (!x || !x.due) return ""; if (x.done) return `<small class="k-mat">만기 수령 완료</small>`;
+    return `<small class="k-mat">${esc(x.due.replace(/-/g, "."))} 만기 ${ddayBadge(x)}</small>${x.rate != null ? `<span class="k-mbar" role="img" aria-label="가입 기간 ${Math.floor(x.rate * 100)}% 경과"><i style="width:${(x.rate * 100).toFixed(1)}%"></i></span>` : ""}`; }
   function matHome() {
     const xs = OM.maturityNotices(S, todayStr(), ((S.profile[me()] || {}).matSeen) || {}); if (!xs.length) return "";
     const x = xs[0];
@@ -11001,19 +11039,19 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const txs = OM.txOf(S, a.id);
     const recent = txs.slice(0, 5).map((t) => { const dl = OM.txDelta(S, t, a.id); const df = v.fx && dl ? OM.fxFlow(t, a.id, v.fx.ccy, dl) : null; return `<button class="list-item tx7" data-tx="${esc(t.id)}"><span class="mid"><b>${esc(t.merchant || t.memo || catLabel(t.category || "") || OM.subLabel(t) || t.type)}</b><small>${+t.date.slice(5, 7)}.${+t.date.slice(8)} · ${esc(OM.subLabel(t) || t.type)}</small></span><span class="amt ${dl > 0 ? "pos" : ""}">${dl > 0 ? "+" : dl < 0 ? "−" : ""}${df != null ? `${esc(OM.fmtFx(Math.abs(df), v.fx.ccy))}<small class="fxsub">${wonE(Math.abs(dl))}</small>` : wonE(Math.abs(dl))}</span></button>`; }).join("");
     // v0.8.3 조회 우선: 현재 잔액 → 만기 → 최근 거래 → 잔액 변경 이력. 정보 수정·잔액 조정은 오른쪽 위 관리(⚙)에서
-    const flowBtns = ro || a.category === "주택" ? "" : debt ? `<div class="btns2"><button class="btn sub" data-act="itemRepay">${I("arrow-left-right")} 상환 기록</button></div>`
-      : `<div class="btns2"><button class="btn sub" data-act="itemIn">${I("plus")} 입금 기록</button><button class="btn sub" data-act="itemOut">${I("arrow-left-right")} 이체 기록</button></div>`;
+    const flowBtns = ro || a.category === "주택" ? "" : debt ? `<div class="btns2"><button class="btn" data-act="itemRepay">${I("arrow-left-right")} 상환 기록</button></div>`
+      : `<div class="btns2"><button class="btn" data-act="itemIn">${I("plus")} 입금 기록</button><button class="btn sub" data-act="itemOut">${I("arrow-left-right")} 이체 기록</button></div>`;
     return `<h2><span class="sht">${esc(a.name || "항목")} ${visBadge(a.vis, a.owner)}</span><span class="sht">${ro ? "" : `<button data-act="itemManage" aria-label="관리: 정보 수정·${esc(OM.ADJ_LABEL[OM.adjKind(a)])}">${I("settings")}</button>`}<button data-act="close" aria-label="닫기">✕</button></span></h2>
       <div class="ibig"><small>${debt ? "남은 금액" : v.fx ? "현재 잔액" : T.valueLabel || "현재 잔액"}</small><b>${v.fx ? esc(OM.fmtFx(v.fx.units, v.fx.ccy)) : v.source === "none" ? "-" : wonE(v.value)}</b>
         ${v.fx ? `<div class="fxline">${v.fx.rate ? `<b>${wonE(v.value)}</b><span>${v.fx.rate.typed || v.fx.rate.saved ? "직접 적은 환율" : fxDay(v.fx.rate.date) + " 고시"} ${esc(OM.fxRateText(v.fx.ccy, v.fx.rate))}</span>` : `<span>환율 미확인</span>`}${v.fx.unsure ? `<span>환율을 몰라 반영하지 못한 거래 ${v.fx.unsure}건</span>` : ""}</div>` : ""}
         ${infoTip("계산 근거", v.fx ? `${esc(String(v.from || "").replace(/-/g, "."))} ${v.adjusted ? "맞춘 잔액" : "기준 잔액"}에 그 뒤 거래를 외화로 더하고 뺐어요. 원화는 한국은행 매매기준율이에요.` : v.source === "calc" ? `${esc(String(v.from || "").replace(/-/g, "."))} ${v.adjusted ? "조정한 금액" : "기준 잔액"}에 그 뒤 거래를 더하고 뺀 금액이에요.` : v.source === "snap" ? `${+String(v.month).slice(5)}월 말에 적은 금액 그대로예요.` : esc(v.why || "아직 잔액이 없어요."))}</div>
       ${a.category === "외화" && !v.fx && !ro ? `<button class="softrow" data-act="adjOpen">${I("globe")}<span><b>통화와 외화 잔액 정하기</b><small>한 번 적으면 원화는 고시환율로 저절로 바뀌어요</small></span>${I("chevron-right")}</button>` : ""}
-      ${matBox(a)}
-      ${ex && (ex.outgoing || ex.incoming) ? `<div class="kv"><span>카드대금·고정비·예정 반영 예상 잔액(이번 달)</span><b>${wonE(ex.expected)}</b></div>` : ""}
-      <div class="f"><label>최근 거래${txs.length ? ` <small class="muted">${txs.length}건</small>` : ""}</label>${recent || `<div class="muted">거래 내역 없음</div>`}
+      ${ex && (ex.outgoing || ex.incoming) ? `<div class="kv k-exp"><span>이번 달 예상 잔액<small>카드대금·고정비·예정 반영</small></span><b>${wonE(ex.expected)}</b></div>` : ""}
+      ${debt ? loanBox(a) : matBox(a)}
+      ${flowBtns}
+      <div class="f ${txs.length ? "" : "k-one"}"><label>최근 거래${txs.length ? ` <small class="muted">${txs.length}건</small>` : ""}</label>${recent || `<span class="muted">연결된 거래 없음</span>`}
         ${txs.length ? `<button class="link" data-act="itemAll">이 ${debt ? "대출" : "계좌"}의 거래 모두 보기 ›</button>` : ""}</div>
       ${histHTML(a, ro)}
-      ${flowBtns}
       ${ro ? `<p class="note keep">${I("lock")} ${esc(nm(a.owner))}님만 고칠 수 있어요</p>` : ""}`;
   }
   // 잔액 변경 이력: 기준 잔액·조정 기록(조정 차액·사유). 내가 고칠 수 있는 조정은 눌러서 정정·취소
@@ -11026,7 +11064,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const inner = `<span class="hl"><small>${esc(h.date.replace(/-/g, "."))}</small>${h.kind === "base" ? "기준 잔액" : esc(h.memo || L)}</span><b>${h.ccy ? `${esc(OM.fmtFx(h.fcy, h.ccy))} <small class="muted">${wonE(h.amount)}</small>` : wonE(h.amount) + diff}</b>`;
       return can ? `<button class="kv kvbtn" data-act="adjOpen" data-id="${esc(b.id)}" aria-label="이 기록 정정">${inner}</button>` : `<div class="kv">${inner}</div>`; };
     const head = hist.slice(0, 3).map(row).join(""), rest = hist.slice(3).map(row).join("");
-    return `<div class="f"><label>${esc(L === "잔액 조정" ? "잔액" : L.replace(/ (변경|조정)$/, ""))} 변경 이력</label>${head}${rest ? `<details class="more"><summary>${hist.length - 3}건 더 보기</summary>${rest}</details>` : ""}</div>`;
+    return `<details class="f"><summary>${esc(L === "잔액 조정" ? "잔액" : L.replace(/ (변경|조정)$/, ""))} 변경 이력 <small class="muted">${hist.length}건</small></summary>${head}${rest ? `<details class="more"><summary>${hist.length - 3}건 더 보기</summary>${rest}</details>` : ""}</details>`;
+  }
+  // 대출 진행: OM.loanProgress 값 그대로. 처음 빌린 금액을 알면 그 기준, 모르면 가계부에 적기 시작한 뒤 기준
+  function loanBox(a) {
+    const p = OM.loanProgress(S, a.id, todayStr()); if (!p || !p.known) return ""; const r = p.rateOrig != null ? p.rateOrig : p.rateStart; if (r == null) return "";
+    const pc = r > 0 && r < 0.01 ? "1% 미만" : Math.floor(r * 100) + "%", paid = p.rateOrig != null ? p.repaidTotal : p.repaidSinceStart;
+    return `<div class="matbox"><div class="mh"><span><small>${p.rateOrig != null ? "갚은 원금" : "가계부 시작 뒤 갚은 원금"}</small><b>${wonE(paid)}</b></span><b class="k-pc">${pc}</b></div><div class="mbar" role="img" aria-label="상환 ${pc}"><i style="width:${(r * 100).toFixed(1)}%"></i></div>
+      ${p.monthPrincipal || p.monthInterest ? `<div class="mf"><div class="mk"><span>이번 달 원금</span><b>${wonE(p.monthPrincipal)}</b></div>${p.monthInterest ? `<div class="mk"><span>이번 달 이자</span><b>${wonE(p.monthInterest)}</b></div>` : ""}</div>` : ""}</div>`;
   }
   function itemManageSheet() {
     const { a } = draft; const v = OM.itemValue(S, a, todayStr()); const L = OM.ADJ_LABEL[OM.adjKind(a)];
