@@ -1451,6 +1451,15 @@ html[data-motion="min"] .scard .sbar i{animation:none}
 .budfoot #err{font-size:12.5px}.budfoot #err:empty{display:none}
 .budtot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:calc(13px * var(--ts))}.budtot small{color:var(--sub)}.budtot b{font-size:calc(18px * var(--ts));font-variant-numeric:tabular-nums}
 .fxr{border-bottom:1px solid var(--line)}.fxr .list-item{border-bottom:0}.link.fxm{display:block;color:var(--rose);padding:0 0 9px;text-align:left}
+
+/* v0.9.11 예산 항목 편집 */
+.budbar{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px;font-size:calc(12px * var(--ts));border-bottom:1px solid var(--line)}.budbar .link{color:var(--rose)}
+.bsr{display:flex;align-items:center;gap:4px;min-height:48px;border-bottom:1px solid var(--line);background:#fff}
+.bsr.drag{position:relative;z-index:3;border-radius:12px;box-shadow:0 6px 18px rgba(25,31,40,.16)}
+.bgh{flex:none;width:44px;height:44px;margin-left:-10px;border:0;background:none;color:var(--sub);display:grid;place-items:center;touch-action:none;cursor:grab;border-radius:10px}
+.bsnm{flex:1;min-width:0;font-size:calc(13px * var(--ts));overflow-wrap:anywhere}.bsnm small{color:var(--sub);margin-left:8px;font-size:calc(11.5px * var(--ts))}
+.budnew{display:flex;gap:8px}.budnew input{flex:1;min-width:0}.budnew .btn{width:auto;margin:0;padding:0 18px;white-space:nowrap}
+.sheet #budSort + .f{margin-top:14px}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4159,7 +4168,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
   // catDefs: { shared: [def], A: [def], B: [def] }, def = { id, name, kind: 지출|수입, icon, color, order, pinned, off, parent, mapTo(개인 → 공통 이름) }
   const DEFAULT_SPEND = [["식비", "utensils"], ["외식", "utensils-crossed"], ["카페", "coffee"], ["장보기", "shopping-cart"], ["생활비", "shopping-basket"], ["교통", "bus"],
     ["보험·통신비", "smartphone"], ["관리비", "building"], ["월세", "house"], ["주거대출이자", "house"], ["쇼핑", "shopping-bag"], ["의료", "pill"], ["문화", "film"],
-    ["선물", "gift"], ["경조사", "heart-handshake"], ["육아", "baby"], ["공과금", "receipt"], ["부모님 용돈", "hand-heart"]];
+    ["선물", "gift"], ["경조사", "heart-handshake"], ["육아", "baby"], ["공과금", "receipt"], ["부모님 용돈", "hand-heart"], ["기타", "circle"]];
   // v0.7 가족 관련 추천 분류(기본으로 켜지 않고, 분류 관리에서 한 번에 추가)
   const SUGGEST_SPEND = [["명절비", "calendar-heart"], ["가족 지원금", "users"], ["경조사비", "heart-handshake"]];
   const DEFAULT_INCOME = [["급여", "wallet"], ["상여금", "sparkles"], ["이자", "percent"], ["배당금", "trending-up"], ["부수입", "plus"], ["기타수입", "circle"]];
@@ -4180,7 +4189,12 @@ html[data-motion="min"] .scard .sbar i{animation:none}
       const b = defaultCats().find((x) => x.name === "부모님 용돈");
       shared = [...shared, { ...b, id: shared.some((x) => x.id === b.id) ? "s7p" : b.id, order: Math.max(0, ...shared.filter((x) => x.kind === "지출").map((x) => x.order || 0)) + 1 }];
     }
-    return { shared, A: c.A || [], B: c.B || [], v07: true };
+    // v0.9.11 기존 가구에 '기타' 지출 분류를 한 번만 더함(맨 뒤)
+    if (!c.v0911 && !shared.some((x) => x.name === "기타")) {
+      const b = defaultCats().find((x) => x.name === "기타");
+      shared = [...shared, { ...b, id: "s_etc", order: Math.max(0, ...shared.filter((x) => x.kind === "지출").map((x) => x.order || 0)) + 1 }];
+    }
+    return { shared, A: c.A || [], B: c.B || [], v07: true, v0911: true };
   }
   // 보는 사람에게 보이는 분류 목록(공통 + 내 개인). 비활성은 고르는 목록에서 빠짐(과거 거래·분석에는 그대로)
   function catList(state, viewer, kind, opt) {
@@ -4499,7 +4513,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     const sharedNames = new Set(d.shared.map((x) => x.name));
     v.tx = (v.tx || []).map((t) => (t.wallet === other && !t.redacted && t.category && theirs.has(t.category) && !sharedNames.has(t.category) ? { ...t, category: theirs.get(t.category) } : t));
     v.installments = (v.installments || []).map((i) => (i.owner === other && !i.redacted && i.category && theirs.has(i.category) && !sharedNames.has(i.category) ? { ...i, category: theirs.get(i.category) } : i));
-    v.catDefs = { shared: d.shared, [viewer]: d[viewer] || [] };
+    v.catDefs = { shared: d.shared, [viewer]: d[viewer] || [], v07: true, v0911: true };
     // 결제수단: 배우자 비공개 카드·계좌에 연결된 간편결제는 숨김, 배우자 용돈용 간편결제도 숨김
     const seenCards = new Set((v.cards || []).filter((c) => !c.redacted).map((c) => c.id)), seenAcct = new Set((v.assets || []).filter((a) => !a.redacted).map((a) => a.id));
     v.payMethods = (s0.payMethods || []).filter((p) => p.owner !== other || ((!p.link || (p.link.startsWith("card:") ? seenCards.has(p.link.slice(5)) : seenAcct.has(p.link.slice(5)))) && p.purpose !== "용돈" && (p.vis || "all") === "all"));
@@ -4516,7 +4530,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     enforceTx(withDefaults(db), r.db, viewer, r.rejected);   // v0.5.1: 배우자 거래 쓰기 권한(분류 이름 일괄 변경은 아래에서 따로 반영)
     // 개인 분류 정의: 내 것만 바꿈, 배우자 개인 분류는 그대로
     const d = catDefs(db);
-    if (view.catDefs) r.db.catDefs = { shared: view.catDefs.shared || d.shared, [viewer]: view.catDefs[viewer] || d[viewer] || [], [other]: d[other] || [] };
+    if (view.catDefs) r.db.catDefs = { shared: view.catDefs.shared || d.shared, [viewer]: view.catDefs[viewer] || d[viewer] || [], [other]: d[other] || [], v07: true, v0911: true };
     // 공통 분류 이름 바꾸기·옮기고 지우기는 내 화면에 안 보이던 거래(배우자 비공개·용돈)에도 똑같이 적용 → 지난 내역·분석이 끊기지 않음
     const ren = new Map();
     if (view.catDefs && view.catDefs.shared) {
@@ -4629,7 +4643,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
   }
 
   Object.assign(OM, { INSTITUTIONS, ISSUER_INST, institutions, instOf, instShort, addInstitution, ACCT_CATS_V5: ACCT_CATS, SAVE_CATS, latestAssets, resolve, meansLabel, txMeans, meansFor, defaultMeans,
-    PURPOSES_T, classify, kindOf, subLabel, toInput, MANAGE, delegated, canManage, defaultCats, SUGGEST_SPEND, catDefs, catList, catIn, addCat, renameCat, removeCat, updateCat, moveCat, restoreDefaults, CAT_COLORS,
+    PURPOSES_T, classify, kindOf, subLabel, toInput, MANAGE, delegated, canManage, defaultCats, SUGGEST_SPEND, catDefs, catList, catIn, catError, addCat, renameCat, removeCat, updateCat, moveCat, restoreDefaults, CAT_COLORS,
     suggestFor, parseAlert, matchMeans, alertToInput, isDuplicate, dupCheck, allowanceIds, touchesAllowance, allowanceSavings, canWriteTx, canInsertTx, withDefaults, viewFor, mergeView, accountBalance, expectedBalance, cardBill, tabFilter, meansFilter, checkAcctOf });
   if (typeof module !== "undefined" && module.exports) module.exports = OM;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -6491,7 +6505,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY || "ourmoney.proto.v4";
   const OLD_KEYS = ["ourmoney.proto.v3", "ourmoney.proto.v2"];   // 이전 버전 저장소: 읽어서 옮기고 원본은 남겨 둠
   const LAB = (() => { try { return /[?&]lab=1/.test(location.search) || localStorage.getItem("om.lab") === "1"; } catch (e) { return false; } })();   // 검증 안 된 엑셀 자동 가져오기는 실험 모드에서만
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.10 (서버 연결 시험판)" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.11 (서버 연결 시험판)" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -8727,7 +8741,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const budTitle = (s) => (s.own === "공동" ? "공동 예산" : s.own ? "내 개인 예산" : "예산");
   const budRate = (u, a) => (a > 0 ? u / a : u > 0 ? 1 : 0);
   const budOver = () => { const v = ledgerSum(ui.month); return budOwns().flatMap(([k]) => { const s = budSet(k, v); return s.rows.filter((r) => r.used > r.amount).map((r) => ({ ...r, title: budTitle(s) })); }); };
-  const catNm = (c) => `${CAT_ICON[c] || ""} ${esc(c)}`;
+  const catNm = (c) => { const x = CAT_ICON[c] ? null : OM.catIn(S, me(), c); return `${CAT_ICON[c] || (x && x.icon ? I(x.icon) : "")} ${esc(c)}`; };
   const budMon = (m) => `${m.slice(0, 4) === todayStr().slice(0, 4) ? "" : m.slice(0, 4) + "년 "}${+m.slice(5)}월`;
   function budgetPage() {
     const v = ledgerSum(ui.month), own = budOwn(), m = budMonth(), s = budSet(own, v), ro = budRO(own), owns = budOwns();
@@ -8746,39 +8760,107 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       ${recs.length ? `<details class="card flat ifold" data-fold="budHist" ${ui.budHist ? "open" : ""}><summary><b>예산 기록</b> <small>${recs.length}건</small></summary>${recs.map((x) => `<div class="list-item"><span>${esc(x.cat)} ${OM.budgetError(x) ? st(OM.budgetError(x)) : ""}<small class="muted bper">${x.start ? esc(x.start.replace("-", ".")) : "처음"}${x.end === x.start && x.start ? "만" : ` ~ ${esc((x.end || "").replace("-", "."))}`}</small></span><span class="amt">${x.off ? "미설정" : won(x.amount)}${OM.budgetError(x) && !ro && x.id ? ` <button class="link" data-act="budDel" data-id="${esc(x.id)}">지우기</button>` : ""}</span></div>`).join("")}</details>` : ""}
       <label class="card checkrow budsw"><input type="checkbox" data-budsplit="1" ${budSplit() ? "checked" : ""}><span>공동·개인 예산 따로 보기<small>내 화면에만 적용되고, 개인 예산은 나만 봐요</small></span></label></main>`;
   }
-  // 입력 화면에 나오는 분류: 전체·공동은 공통 분류만(나만 쓰는 분류 이름이 배우자에게 보이지 않게), 이미 예산이 있는 분류는 항상
-  function budCats(own, m) {
-    const base = OM.catList(S, me(), "지출").filter((c) => own === me() || c.own === "shared").map((c) => c.name);
-    return [...new Set([...base, ...OM.budgetsFor(S, m, own).map((x) => x.cat)])];
+  // v0.9.11 예산 항목 구성(순서·제외)은 사람별·범위별로 저장: profile[나].budList[all|공동|me] = { order:[분류 id], hide:[분류 id] }. 금액은 건드리지 않음
+  const budLKey = (own) => (own === me() ? "me" : own || "all");
+  const budLayout = (own) => { const l = ((S.profile[me()] || {}).budList || {})[budLKey(own)] || {}; return { order: [...(l.order || [])], hide: [...(l.hide || [])] }; };
+  // 항목 목록 { k(분류 id), name, show }. 전체·공동은 공통 분류만(나만 쓰는 분류 이름이 배우자에게 보이지 않게). 제외한 항목도 그 달에 예산이 있으면 보임
+  function budItems(own, L, has, extra) {
+    const base = OM.catList(S, me(), "지출").filter((c) => own === me() || c.own === "shared").map((c) => ({ k: c.id, name: c.name }));
+    const l = [...base, ...(extra || []).map((n) => ({ k: "new:" + n, name: n }))]; const seen = new Set(l.map((x) => x.name));
+    for (const n of has.names) if (!seen.has(n)) { const c = OM.catIn(S, me(), n); l.push({ k: c ? c.id : "n:" + n, name: n }); seen.add(n); }
+    const at = new Map(L.order.map((k, i) => [k, i])), hide = new Set(L.hide);
+    return l.filter((x, i) => l.findIndex((y) => y.name === x.name) === i).map((x, i) => ({ ...x, i, show: !hide.has(x.k) || has(x.name) })).sort((a, b) => (at.has(a.k) ? at.get(a.k) : 1e4 + a.i) - (at.has(b.k) ? at.get(b.k) : 1e4 + b.i));
   }
+  function budHas(own, m, vals) {
+    const r = OM.budgetRecs(S, m, own); const f = (n) => (vals && n in vals ? vals[n] != null : !!(r[n] && !r[n].off));
+    f.names = Object.keys(r).filter((n) => !r[n].off); return f;
+  }
+  const budCats = (own, m) => budItems(own, budLayout(own), budHas(own, m)).filter((x) => x.show).map((x) => x.name);
+  const budDraft = () => budItems(draft.own, draft.L, budHas(draft.own, draft.month, draft.vals), draft.add);
+  const budShown = () => budDraft().filter((x) => x.show);
   function openBudget(cat) {
     const own = budOwn(); if (budRO(own)) return roToast();
-    const m = budMonth(); draft = { kind: "bud", own, month: m, mode: m < budNow() ? "only" : "on", vals: {} };
+    const m = budMonth(); draft = { kind: "bud", own, month: m, mode: m < budNow() ? "only" : "on", vals: {}, L: budLayout(own), add: [], edit: false };
+    if (cat) { const x = budDraft().find((y) => y.name === cat); if (x && !x.show) budBack(x.k); }
     sheet(budSheet());
     if (cat) { const el = $$("#budRows input").find((x) => x.dataset.bcat === cat); if (el) { el.scrollIntoView({ block: "center" }); el.focus({ preventScroll: true }); el.select(); } }
   }
   const budVal = (recs, c) => (c in draft.vals ? draft.vals[c] : recs[c] && !recs[c].off ? recs[c].amount : null);
   function budTotal() {
-    const recs = OM.budgetRecs(S, draft.month, draft.own); const l = budCats(draft.own, draft.month).map((c) => budVal(recs, c)).filter((x) => x != null);
+    const recs = OM.budgetRecs(S, draft.month, draft.own); const l = budShown().map((x) => budVal(recs, x.name)).filter((x) => x != null);
     return `<span>예산 합계 <small>${l.length}개 분류</small></span><b>${l.length ? wonE(l.reduce((x, y) => x + y, 0)) : "미설정"}</b>`;
   }
   function budSheet() {
     const d = draft, recs = OM.budgetRecs(S, d.month, d.own); const ms = `${+d.month.slice(5)}월`;
+    const all = budDraft(), shown = all.filter((x) => x.show), off = all.filter((x) => !x.show);
     const later = [...new Set(OM.budgetLater(S, d.month, d.own).map((x) => x.cat))];
+    const foot = `<div class="budfoot"><div class="budtot" id="budTot" aria-live="polite">${budTotal()}</div><div id="err" class="warn"></div><button class="btn" data-act="budSave">저장</button></div>`;
+    if (d.edit) return `<h2>예산 항목 편집<button data-act="close" aria-label="닫기">✕</button></h2>
+      <div class="budbar"><button class="link" data-act="budNewGo">＋ 추가</button><button class="link" data-act="budEditOff">금액 입력으로</button></div>
+      <p class="muted budhint">왼쪽 손잡이를 끌면 순서가 바뀌어요.</p>
+      <div id="budSort" data-noswipe="1">${shown.map((x) => { const v = budVal(recs, x.name); return `<div class="bsr" data-k="${esc(x.k)}"><button class="bgh" aria-label="${esc(x.name)} 순서 옮기기(위·아래 화살표 키)">${I("grip-vertical")}</button><span class="bsnm">${catNm(x.name)}<small>${v == null ? "" : won(v)}</small></span><button class="chip" data-act="budOut" data-k="${esc(x.k)}" data-name="${esc(x.name)}" aria-label="${esc(x.name)} 제외">제외</button></div>`; }).join("")}</div>
+      ${off.length ? `<div class="f"><label>제외한 항목 (누르면 다시 추가)</label><div class="chips wrap">${off.map((x) => `<button class="chip" data-act="budIn" data-k="${esc(x.k)}" data-name="${esc(x.name)}">＋ ${esc(x.name)}</button>`).join("")}</div></div>` : ""}
+      <div class="f"><label for="budNew">새 항목 만들기</label><div class="budnew"><input id="budNew" maxlength="12" autocomplete="off" placeholder="예: 반려동물"><button class="btn sub" data-act="budNew">추가</button></div><p class="muted budhint">거래를 적을 때 고르는 분류에도 생겨요.</p></div>${foot}`;
     return `<h2>${budTitle({ own: d.own })} 한 번에 정하기<button data-act="close" aria-label="닫기">✕</button></h2>
       <div class="f"><label for="budM">적용 시작 월</label><input id="budM" type="month" value="${d.month}"></div>
       <div class="seg budmode">${[["only", `${ms}만 적용`], ["on", `${ms} 이후에도 적용`]].map(([k, l]) => `<button data-budmode="${k}" class="${d.mode === k ? "on" : ""}" aria-pressed="${d.mode === k}">${l}</button>`).join("")}</div>
       <p class="muted budhint">비우면 미설정, 0을 넣으면 0원 예산이에요.${d.mode === "on" && later.length ? ` 이후 달에 따로 정한 ${esc(later.slice(0, 3).join("·"))}${later.length > 3 ? ` 외 ${later.length - 3}개` : ""} 금액은 그대로 둬요.` : ""}</p>
-      <div id="budRows">${budCats(d.own, d.month).map((c, i) => { const x = budVal(recs, c); return `<div class="bgr"><label for="bg_${i}">${catNm(c)}</label><div><input id="bg_${i}" class="money" inputmode="numeric" autocomplete="off" data-bcat="${esc(c)}" placeholder="미설정" value="${x == null ? "" : x.toLocaleString("ko-KR")}"></div></div>`; }).join("")}</div>
-      <div class="budfoot"><div class="budtot" id="budTot" aria-live="polite">${budTotal()}</div><div id="err" class="warn"></div><button class="btn" data-act="budSave">저장</button></div>`;
+      <div class="budbar"><span class="muted">항목 ${shown.length}개</span><button class="link" data-act="budEditOn">추가·제외·순서 바꾸기</button></div>
+      <div id="budRows">${shown.map((it, i) => { const c = it.name, x = budVal(recs, c); return `<div class="bgr"><label for="bg_${i}">${catNm(c)}</label><div><input id="bg_${i}" class="money" inputmode="numeric" autocomplete="off" data-bcat="${esc(c)}" placeholder="미설정" value="${x == null ? "" : x.toLocaleString("ko-KR")}"></div></div>`; }).join("")}</div>${foot}`;
   }
+  // 지금 보이는 순서를 그대로 굳힘(제외한 항목은 뒤에)
+  const budFreeze = () => { const l = budDraft(); draft.L.order = [...l.filter((x) => x.show), ...l.filter((x) => !x.show)].map((x) => x.k); };
+  function budBack(k) { budFreeze(); draft.L.hide = draft.L.hide.filter((x) => x !== k); const n = budShown().length; draft.L.order = draft.L.order.filter((x) => x !== k); draft.L.order.splice(Math.max(0, n - 1), 0, k); }
+  function budOut(k, name) {      // 제외: 이 달(또는 이후)의 예산은 미설정으로, 지난달 기록과 거래는 그대로
+    if (k.startsWith("new:")) { draft.add = draft.add.filter((x) => x !== name); delete draft.vals[name]; draft.L.order = draft.L.order.filter((x) => x !== k); }
+    else { draft.L.hide = [...new Set([...draft.L.hide, k])]; draft.vals[name] = null; }
+    sheet(budSheet());
+  }
+  function budIn(k, name) { delete draft.vals[name]; budBack(k); sheet(budSheet()); }
+  function budNew() {
+    const n = $("#budNew").value.trim(), bad = (m) => { $("#err").textContent = m; };
+    const same = budDraft().find((x) => x.name === n); if (same) { if (same.show) return bad("이미 있는 항목이에요"); return budIn(same.k, n); }
+    const e = OM.catError(S, me(), { name: n }, draft.own === me() ? me() : "shared"); if (e) return bad(e === "이미 있는 분류예요" ? "이미 있는 분류 이름이에요. 카테고리 화면에서 확인해 주세요" : e);
+    budFreeze(); const at = budShown().length; draft.add.push(n); draft.L.order.splice(at, 0, "new:" + n); sheet(budSheet());
+    const r = $(`#budSort .bsr:last-child`); if (r) r.scrollIntoView({ block: "center" });
+  }
+  function budMove(row, dir) { const o = dir < 0 ? row.previousElementSibling : row.nextElementSibling; if (!o) return false; if (dir < 0) row.after(o); else row.before(o); return true; }
+  function budOrderFromDom() { const ks = $$("#budSort .bsr").map((x) => x.dataset.k), set = new Set(ks); budFreeze(); draft.L.order = [...ks, ...draft.L.order.filter((k) => !set.has(k))]; }
+  // 끌기: 잡은 줄은 DOM에서 떼지 않고 옆줄만 옮김(터치가 끊기지 않게). 시트 위·아래 끝에서는 자동으로 넘김
+  function budDrag(e) {
+    const h = e.target.closest && e.target.closest(".bgh"); if (!h || e.button > 0 || !draft || draft.kind !== "bud") return;
+    const row = h.closest(".bsr"), sh = h.closest(".sheet"), id = e.pointerId; e.preventDefault(); h.focus({ preventScroll: true });
+    const grab = e.clientY - row.getBoundingClientRect().top; let y = e.clientY, raf = 0; row.classList.add("drag");
+    const place = () => {
+      const top = () => { row.style.transform = ""; return row.getBoundingClientRect().top; }; let t = top(); const want = y - grab;
+      for (let g = 0; g < 60; g++) { const p = row.previousElementSibling, n = row.nextElementSibling;
+        if (p && want < t - p.offsetHeight / 2) budMove(row, -1); else if (n && want > t + n.offsetHeight / 2) budMove(row, 1); else break; t = top(); }
+      row.style.transform = `translateY(${want - t}px)`;
+    };
+    const tick = () => { const b = sh.getBoundingClientRect(), f = $(".budfoot", sh), lo = f ? f.getBoundingClientRect().top : b.bottom; const v = y < b.top + 70 ? -8 : y > lo - 50 ? 8 : 0;
+      const L = $("#budSort").getBoundingClientRect(); if (v < 0 ? L.top < b.top + 60 : v > 0 && L.bottom > lo - 10) { sh.scrollTop += v; place(); } raf = requestAnimationFrame(tick); };
+    const mv = (ev) => { if (ev.pointerId !== id) return; y = ev.clientY; place(); };
+    const up = (ev) => { if (ev.pointerId !== id) return; removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); cancelAnimationFrame(raf); row.classList.remove("drag"); row.style.transform = ""; if (row.isConnected && draft && draft.kind === "bud") budOrderFromDom(); };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up); raf = requestAnimationFrame(tick);
+  }
+  document.addEventListener("pointerdown", budDrag);
+  document.addEventListener("keydown", (e) => {
+    const h = e.target.closest && e.target.closest(".bgh"); if (!h || !["ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault(); if (budMove(h.closest(".bsr"), e.key === "ArrowUp" ? -1 : 1)) { budOrderFromDom(); h.focus(); h.scrollIntoView({ block: "nearest" }); }
+  });
   function budSave() {
     const d = draft; const recs = OM.budgetRecs(S, d.month, d.own); const values = {};
-    for (const c of budCats(d.own, d.month)) values[c] = budVal(recs, c);
+    for (const x of budDraft()) values[x.name] = budVal(recs, x.name);
     if (Object.values(values).some((x) => x != null && !OM.isWon(x, true))) { $("#err").textContent = "금액이 너무 커요"; return; }
+    const own = d.own === me() ? me() : "shared", ids = {}; let S2 = S;
+    for (const n of d.add) { const r = OM.addCat(S2, me(), { name: n, kind: "지출" }, own); if (!r.ok) { $("#err").textContent = `${n}: ${r.err}`; return; } S2 = { ...S2, catDefs: r.catDefs }; ids["new:" + n] = r.item.id; }
+    const fix = (l) => l.map((k) => ids[k] || k).filter((k) => !/^(n|new):/.test(k)); const L = { order: fix(d.L.order), hide: fix(d.L.hide) };
+    const moved = JSON.stringify(L) !== JSON.stringify(budLayout(d.own));
     const r = OM.applyBudgets(S, { month: d.month, mode: d.mode, own: d.own, values, id: uid });
-    if (!r.changed.length) { closeSheet(); return toast("바뀐 금액이 없어요"); }
-    S.budgets = r.budgets; ui.keepScroll = true; closeSheet(); save(`${+d.month.slice(5)}월${d.mode === "only" ? "만" : "부터"} 예산 ${r.changed.length}개를 저장했어요`);
+    if (!r.changed.length && !moved && !d.add.length) { closeSheet(); return toast("바뀐 내용이 없어요"); }
+    if (d.add.length) S.catDefs = S2.catDefs;
+    if (moved) { const k = me(), p = S.profile[k]; S.profile = { ...S.profile, [k]: { ...p, budList: { ...(p.budList || {}), [budLKey(d.own)]: L } } }; }
+    S.budgets = r.budgets; ui.keepScroll = true; closeSheet(); save(r.changed.length ? `${+d.month.slice(5)}월${d.mode === "only" ? "만" : "부터"} 예산 ${r.changed.length}개를 저장했어요` : "예산 항목을 저장했어요");
   }
 
   // ------------------------------------------------------------ 고정비: 반복해서 실제로 나가는 돈. 기록해야 거래(소비·예산 사용액)가 됨
@@ -11017,6 +11099,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       case "fixedUnlink": return fixedUnlink(ds.fid);
       case "budEdit": return openBudget(ds.cat);
       case "budSave": return budSave();
+      case "budEditOn": case "budEditOff": draft.edit = ds.act === "budEditOn"; sheet(budSheet()); $(".sheet").scrollTop = 0; return;
+      case "budNewGo": $("#budNew").scrollIntoView({ block: "center" }); $("#budNew").focus({ preventScroll: true }); return;
+      case "budOut": return budOut(ds.k, ds.name);
+      case "budIn": return budIn(ds.k, ds.name);
+      case "budNew": return budNew();
       case "budDel": S.budgets = S.budgets.filter((x) => x.id !== ds.id); ui.keepScroll = true; return save("지웠어요");
       case "mprev": ui.month = OM.prevMonth(ui.month); return render();
       case "cmprev": ui.month = ui.cardMonth = OM.prevMonth(ui.month); ui.keepScroll = true; return render();
