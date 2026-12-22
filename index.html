@@ -7366,7 +7366,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY;
 
 
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.16.1" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.16.2" };
   //  v0.12.2 효선님이 정한 브랜드 그림: 아이콘(쀼 글자)은 로고 자리에, 집 안의 두 사람은 로그인 화면에만(v0.12.3)
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="bk-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF8EF"/><stop offset="1" stop-color="#FFE9DF"/></linearGradient><linearGradient id="bk-home" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFE5D7"/><stop offset="1" stop-color="#FFD7CE"/></linearGradient><linearGradient id="bk-mark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F18B76"/><stop offset="1" stop-color="#DA6664"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#bk-bg)"/><path d="M127 441 472 166Q512 135 552 166L897 441Q920 460 920 491V757Q920 846 831 846H193Q104 846 104 757V491Q104 460 127 441Z" fill="url(#bk-home)"/><g fill="url(#bk-mark)"><path d="M248 351Q248 322 277 322Q306 322 306 351V402H424V351Q424 322 453 322Q482 322 482 351V535Q482 604 413 604H317Q248 604 248 535Z"/><path d="M542 351Q542 322 571 322Q600 322 600 351V402H718V351Q718 322 747 322Q776 322 776 351V535Q776 604 707 604H611Q542 604 542 535Z"/><path d="M259 659Q259 630 288 630H736Q765 630 765 659Q765 688 736 688H649V757Q649 786 620 786Q591 786 591 757V688H433V757Q433 786 404 786Q375 786 375 757V688H288Q259 688 259 659Z"/></g><rect x="306" y="459" width="118" height="87" rx="25" fill="#FFF5EA"/><rect x="600" y="459" width="118" height="87" rx="25" fill="#FFF5EA"/><g fill="#87514E"><circle cx="337" cy="493" r="7"/><circle cx="393" cy="493" r="7"/><circle cx="631" cy="493" r="7"/><circle cx="687" cy="493" r="7"/></g><g fill="none" stroke="#87514E" stroke-width="5.5" stroke-linecap="round"><path d="M357 507Q365 516 373 507"/><path d="M651 507Q659 516 667 507"/></g><path d="M512 312C504 307 475 289 475 269C475 253 487 244 500 249Q508 252 512 260Q516 252 524 249C537 244 549 253 549 269C549 289 520 307 512 312Z" fill="url(#bk-mark)"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
@@ -7983,6 +7983,14 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       ${f.merchant ? `<div class="status ok">가게: ${esc(OM.merchantLabel(S, f.merchant))} <button class="chip" data-filter="merchant" data-val="">해제</button></div>` : ""}
       ${ui.txSeg === "list" ? `<div class="lsum"><span class="muted">${list.length}건 · 순소비 <b>${wonE(total)}</b></span></div>` : ""}
       ${body}${scopeNote("목록·검색·합계")}</main>`}`;
+  }
+
+  // v0.16.2 검색어를 치는 동안에는 필터 아래(건수·목록)만 바꿈. 검색 칸을 새로 그리면 한글 조합이 끊겨 'ㅁㅏㄴㅕ'처럼 풀림
+  function txLive() {
+    const at = $("#app main > .filters"); if (!at) return;
+    const box = document.createElement("div"); box.innerHTML = txPage(); hydrate(box); const from = $("main > .filters", box);
+    while (at.nextSibling) at.nextSibling.remove();
+    while (from.nextSibling) at.parentNode.append(from.nextSibling);
   }
 
   // ------------------------------------------------------------ 재무 캘린더 (거래와 연결된 달력)
@@ -11806,7 +11814,6 @@ ${menuHTML()}</aside>`;
     const flipBefore = ui.flip ? flipRects() : null;
     app.innerHTML = (PAGES[ui.tab] || home)() + (ui.tab === "homeedit" ? "" : nav()); headMerge(app); hydrate(app);
     if (flipBefore) { flipPlay(flipBefore); ui.flip = false; }
-    const q = $("#q"); if (q && ui.focusQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
     window.scrollTo(0, ui.restoreScroll != null ? ui.restoreScroll : ui.keepScroll ? sy : 0); ui.keepScroll = false; ui.restoreScroll = null;
     afterRender(app);
     if (ui.tab === "homeedit") setupDrag(app); else if (ui.hdraft && !ui.hdraft.dirty) ui.hdraft = null;
@@ -12264,7 +12271,7 @@ ${menuHTML()}</aside>`;
   document.addEventListener("input", (e) => {
     const t = e.target;
     if ((t.id === "onbName" || t.id === "onbSpouse") && ui.onb) { onbRead(); const nb = $('[data-act="onbNext"]'); if (nb && t.id === "onbName") nb.disabled = !ui.onb.name.trim(); return; }
-    if (t.id === "q") { ui.txFilter.q = t.value; ui.focusQ = true; ui.keepScroll = true; render(); ui.focusQ = false; return; }
+    if (t.id === "q") { ui.txFilter.q = t.value; return txLive(); }
     if (t.classList.contains("money")) {
       const pos = t.value.length - t.selectionStart; const n = num(t.value);
       t.value = n == null ? "" : n.toLocaleString("ko-KR"); try { const p = Math.max(0, t.value.length - pos); t.setSelectionRange(p, p); } catch (x) {}
