@@ -7093,10 +7093,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY;
 
 
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.12.2" };
-  //  v0.12.2 효선님이 정한 브랜드 그림: 아이콘(쀼 글자)은 로고 자리에, 집 안의 두 사람은 시작 화면에
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.12.3" };
+  //  v0.12.2 효선님이 정한 브랜드 그림: 아이콘(쀼 글자)은 로고 자리에, 집 안의 두 사람은 로그인 화면에만(v0.12.3)
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="bk-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF8EF"/><stop offset="1" stop-color="#FFE9DF"/></linearGradient><linearGradient id="bk-home" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFE5D7"/><stop offset="1" stop-color="#FFD7CE"/></linearGradient><linearGradient id="bk-mark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F18B76"/><stop offset="1" stop-color="#DA6664"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#bk-bg)"/><path d="M127 441 472 166Q512 135 552 166L897 441Q920 460 920 491V757Q920 846 831 846H193Q104 846 104 757V491Q104 460 127 441Z" fill="url(#bk-home)"/><g fill="url(#bk-mark)"><path d="M248 351Q248 322 277 322Q306 322 306 351V402H424V351Q424 322 453 322Q482 322 482 351V535Q482 604 413 604H317Q248 604 248 535Z"/><path d="M542 351Q542 322 571 322Q600 322 600 351V402H718V351Q718 322 747 322Q776 322 776 351V535Q776 604 707 604H611Q542 604 542 535Z"/><path d="M259 659Q259 630 288 630H736Q765 630 765 659Q765 688 736 688H649V757Q649 786 620 786Q591 786 591 757V688H433V757Q433 786 404 786Q375 786 375 757V688H288Q259 688 259 659Z"/></g><rect x="306" y="459" width="118" height="87" rx="25" fill="#FFF5EA"/><rect x="600" y="459" width="118" height="87" rx="25" fill="#FFF5EA"/><g fill="#87514E"><circle cx="337" cy="493" r="7"/><circle cx="393" cy="493" r="7"/><circle cx="631" cy="493" r="7"/><circle cx="687" cy="493" r="7"/></g><g fill="none" stroke="#87514E" stroke-width="5.5" stroke-linecap="round"><path d="M357 507Q365 516 373 507"/><path d="M651 507Q659 516 667 507"/></g><path d="M512 312C504 307 475 289 475 269C475 253 487 244 500 249Q508 252 512 260Q516 252 524 249C537 244 549 253 549 269C549 289 520 307 512 312Z" fill="url(#bk-mark)"/></svg>`;
-  const BRAND_HOUSE = (w) => `<svg class="bhouse" width="${w}" height="${Math.round(w * 584 / 712)}" viewBox="156 218 712 584" aria-hidden="true"><defs><linearGradient id="bh-house" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F59E84"/><stop offset="1" stop-color="#E56C66"/></linearGradient><clipPath id="bh-houseClip"><path d="M183 493 L466 251 Q512 212 558 251 L841 493 Q858 507 858 530 L858 708 Q858 790 776 790 H248 Q166 790 166 708 V530 Q166 507 183 493Z"/></clipPath></defs><path d="M183 493 L466 251 Q512 212 558 251 L841 493 Q858 507 858 530 L858 708 Q858 790 776 790 H248 Q166 790 166 708 V530 Q166 507 183 493Z" fill="url(#bh-house)"/><g clip-path="url(#bh-houseClip)"><path d="M269 770 C261 747 259 718 262 687 C263 619 289 574 343 546 C370 532 399 528 428 532 C501 542 546 604 546 678 L546 790 H269Z" fill="#FFF4E8"/><path d="M479 790 V676 C479 609 518 565 577 553 C637 541 705 560 737 615 C760 654 766 729 755 790Z" fill="#FFDDC5"/><path d="M461 717 Q486 747 530 734" stroke="#FFF4E8" stroke-width="21" stroke-linecap="round" fill="none"/><circle cx="359" cy="650" r="9" fill="#75413D"/><circle cx="435" cy="650" r="9" fill="#75413D"/><path d="M386 668 Q397 680 408 668" fill="none" stroke="#75413D" stroke-width="6.5" stroke-linecap="round"/><ellipse cx="338" cy="673" rx="13" ry="7" fill="#F4B4A5"/><ellipse cx="455" cy="673" rx="13" ry="7" fill="#F4B4A5"/><circle cx="588" cy="666" r="9" fill="#75413D"/><circle cx="655" cy="666" r="9" fill="#75413D"/><path d="M610 684 Q621 696 632 684" fill="none" stroke="#75413D" stroke-width="6.5" stroke-linecap="round"/><ellipse cx="570" cy="688" rx="13" ry="7" fill="#F2A692"/><ellipse cx="673" cy="688" rx="13" ry="7" fill="#F2A692"/></g><path d="M512 502 C500 493 458 468 458 440 C458 418 476 406 493 412 C501 415 508 423 512 431 C516 423 523 415 531 412 C548 406 566 418 566 440 C566 468 524 493 512 502Z" fill="#FFF1D9"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
   const MARK = /⟦([a-z0-9-]+)⟧/g;
@@ -7217,7 +7216,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   // ---------- 화면 및 디자인 (배우자별 저장: profile[나].ui, 상대 화면에는 영향 없음)
   const UI_DEFAULT = { ts: "s", is: "s", font: "gothic", ds: "compact", money: "simple", motion: "full", lden: "base", theme: "sky" };
   const THEMES = [["sky", "스카이 블루", "#2F80ED"], ["mint", "민트", "#12B3A0"], ["aqua", "아쿠아", "#14A3C7"], ["rose", "로즈", "#D0647A"]];
-  const myUI = () => ({ ...UI_DEFAULT, ...(((S.profile || {})[me()] || {}).ui || {}) });
+  //  v0.12.3 새로 가입한 사람은 로즈로 시작(profile[나].baseTheme, 가입할 때 cloud.js가 적음). 표시가 없는 기존 사용자는 지금까지처럼 스카이 블루
+  const uiBase = () => { const b = ((S.profile || {})[me()] || {}).baseTheme; return THEMES.some((t) => t[0] === b) ? { ...UI_DEFAULT, theme: b } : UI_DEFAULT; };
+  const myUI = () => ({ ...uiBase(), ...(((S.profile || {})[me()] || {}).ui || {}) });
   const disp = () => (me() ? myUI().money : "simple");
   function applyUI() {
     const u = me() ? myUI() : UI_DEFAULT, h = document.documentElement.dataset;
@@ -9612,7 +9613,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   function displayPage() {
     const u = myUI();
     const seg = (k, opts) => `<div class="seg seg${opts.length}">${opts.map(([v, l]) => `<button data-ui="${k}:${v}" class="${u[k] === v ? "on" : ""}" aria-pressed="${u[k] === v}">${l}</button>`).join("")}</div>`;
-    const isDefault = Object.keys(UI_DEFAULT).every((k) => u[k] === UI_DEFAULT[k]);
+    const base = uiBase(), isDefault = Object.keys(base).every((k) => u[k] === base[k]);
     const sampleTx = { id: "_p", date: todayStr(), type: "소비", wallet: me(), scope: "공동", category: "외식", amount: 1524000, merchant: "결혼기념일 저녁", memo: "미리보기", createdBy: me() };
     return `${top()}<main>${back("⟦palette⟧ 화면 및 디자인")}
       <div class="card preview"><h3>⟦eye⟧ 미리보기 <small>바꾸면 바로 전체 화면에 적용돼요</small></h3>
@@ -10644,7 +10645,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     }
     return `<div class="onb" data-step="${k}"><div class="onbtop">${d.step > 0 ? `<button class="onbback" data-act="onbBack" aria-label="이전">${I("chevron-left")}</button>` : `<span class="onbback"></span>`}
         <div class="onbprog" role="progressbar" aria-valuemin="1" aria-valuemax="${n}" aria-valuenow="${d.step + 1}" aria-label="진행률 ${d.step + 1}/${n}"><i style="width:${((d.step + 1) / n) * 100}%"></i></div><span class="onbn">${d.step + 1}/${n}</span></div>
-      <div class="onbbody ${ui.onbDir ? "in-" + ui.onbDir : ""}">${d.step === 0 ? `<div class="onblogo">${BRAND_HOUSE(96)}</div>` : ""}<h2 class="onbq">${esc(q)}</h2>${body}</div>
+      <div class="onbbody ${ui.onbDir ? "in-" + ui.onbDir : ""}"><h2 class="onbq">${esc(q)}</h2>${body}</div>
       <div class="onbcta"><button class="btn" data-act="${k === "done" ? "onbFinish" : "onbNext"}" ${ok ? "" : "disabled"}>${cta}</button></div></div>`;
   }
   function onbRead() {
@@ -10692,7 +10693,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   function finSetupPage() {
     const b = (t, icon, l, s) => `<button class="fsb" data-rtype="${t}" data-fin="1"><span class="mic">${I(icon)}</span><span class="mid"><b>${l}</b><small>${s}</small></span>${I("chevron-right")}</button>`;
     const mine = OM.latestAssets(S).filter((a) => a.owner === me() || a.owner === "공동").length + (S.cards || []).filter((c) => c.owner === me() || c.owner === "공동").length;
-    return `<div class="onb fin"><div class="onbbody"><div class="onblogo">${BRAND_HOUSE(96)}</div><h2 class="onbq">쓰고 있는 통장·카드를 넣어 볼까요?</h2>
+    return `<div class="onb fin"><div class="onbbody"><h2 class="onbq">쓰고 있는 통장·카드를 넣어 볼까요?</h2>
       <p class="muted">통장 하나면 바로 시작해요. 나머지는 나중에 더해도 돼요.</p>
       <div class="fslist">${b("bank", "landmark", "통장 등록", "지금 잔액만 넣으면 이후 거래로 자동 계산")}${b("card", "credit-card", "카드 등록", "결제일·출금 통장 연결")}${b("deposit", "piggy-bank", "저축·투자 등록", "예금·적금·청약·주식·연금")}${b("loan", "hand-coins", "부동산·부채 등록", "대출·보증금, 집은 '우리 집·부동산'에서")}</div>
       ${mine ? `<p class="note keep">${I("check")} 지금까지 ${mine}개 등록했어요.</p>` : ""}</div>
@@ -12096,7 +12097,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         if (k === "new") r = await sb.rpc("bb_create_household", { p_name: name });
         else { const code = $("#bbCode").value.trim(); if (code.length !== 6) { busy(false); return msg("초대 코드 6자리를 넣어 주세요", true); } r = await sb.rpc("bb_join", { p_code: code, p_name: name }); }
         if (r.error) throw r.error;
-        st.info = r.data; st.pendingName = name; await start();
+        st.info = r.data; st.pendingName = name; st.newbie = true; await start();
       } catch (err) { busy(false); msg(KOR(err), true); }
     }));
   }
@@ -12411,6 +12412,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (fresh) { if (st.pendingName) db.profile[st.me].name = st.pendingName; if (st.info.partner && st.info.partner.name) db.profile[st.me === "A" ? "B" : "A"].name = st.info.partner.name; }
     let named = false;      // v0.9.5: 초대 코드로 들어온 사람의 이름도 서버에 올림(예전에는 이 기기에만 잠깐 있다 사라짐)
     if (st.rows.size && st.pendingName && db.profile && db.profile[st.me] && !db.profile[st.me].name) { db.profile[st.me].name = st.pendingName; named = true; }
+    // v0.12.3: 새로 가입한 사람의 처음 색은 로즈(이미 쓰던 사람은 건드리지 않음)
+    if ((fresh || st.newbie) && db.profile && db.profile[st.me] && !db.profile[st.me].baseTheme) { db.profile[st.me].baseTheme = "rose"; named = true; }
     const first = JSON.stringify(db); keepDB(first);
     rawSet.call(sessionStorage, "om.me", st.me);
     // 앱 저장 가로채기
