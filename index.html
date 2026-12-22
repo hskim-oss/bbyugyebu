@@ -49,7 +49,7 @@ main{padding:calc(10px * var(--ds)) 12px}
 .okc{color:var(--ok);font-weight:600}
 .profile{display:grid;grid-template-columns:56px 1fr 72px 1fr 56px;align-items:center;gap:6px;padding:8px 4px}
 .ava{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:calc(20px * var(--ts));overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
-.ava img,.couple img{width:100%;height:100%;object-fit:cover}
+.ava img,.couple img{display:block;width:100%;height:100%;object-fit:cover}
 .ava.A{background:var(--a);color:var(--a-dk)} .ava.B{background:var(--b);color:var(--b-dk)}
 .couple{width:72px;height:56px;border-radius:14px;background:var(--j);display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
 .pname{font-size:calc(13px * var(--ts));font-weight:700;line-height:1.2}
@@ -552,7 +552,6 @@ html[data-ts="l"] .bs,html[data-ts="xl"] .bs{grid-template-columns:1fr}
 /* ===== v0.5 홈 대시보드 ===== */
 .homev5{padding-top:8px}
 .hprof{display:flex;align-items:center;gap:8px;padding:2px 2px 10px}
-.hprof .av,.hprof img{width:30px;height:30px}
 .hprof > :nth-child(2){margin-left:-14px}
 .hprof .hn{flex:1;min-width:0;display:flex;flex-direction:column}
 .hprof .hn b{font-size:calc(13px * var(--ts))} .hprof .hn small{font-size:calc(11.5px * var(--ts));color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1470,6 +1469,11 @@ div.goalbtn:first-of-type{border-top:0}div.list-item:active{opacity:1}
 .bsr{flex-wrap:wrap}.bask{flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap;padding:0 0 8px 34px}.warnc{color:var(--warn)}.bext{padding:2px 8px;font-size:calc(11px * var(--ts))}.bext.on{font-weight:700}
 .fxrate{margin-top:6px}.fxrate[hidden]{display:none}.gnro{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;margin:6px 2px}
 .kv>b,.list-item>.amt,.ibig b,.fxline b,.mk>b,.ccard b,.cnow>b,.isum b,.sumv,.budsum b{white-space:nowrap}.kv>span{min-width:0;overflow-wrap:anywhere}
+.nmh{width:.82em;height:.76em;margin:0 .06em;fill:#F0384B;vertical-align:-.02em}
+.crop{position:relative;height:290px;overflow:hidden;border-radius:16px;background:#22262b;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.crop:active{cursor:grabbing}
+.crop img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
+.crop i{position:absolute;left:50%;top:50%;width:250px;height:250px;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 400px rgba(20,24,28,.58),0 0 0 2px #fff;pointer-events:none}.crop.wide i{width:270px;height:210px;border-radius:52px}
+.cropz{display:flex;align-items:center;gap:10px;margin:12px 4px 4px;color:var(--sub)}.cropz input{flex:1;min-width:0;height:44px;accent-color:var(--rose)}.cropz svg{width:22px;height:22px}.cropz .s svg{width:15px;height:15px}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6886,7 +6890,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY;
 
 
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.17" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.18" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -7044,6 +7048,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const p = S.profile[k] || {}; const st = size ? `style="width:${size}px;height:${size}px"` : "";
     return `<div class="ava ${k}" ${st}>${p.photo ? `<img alt="" src="${esc(p.photo)}">` : esc((p.name || k).slice(0, 1))}</div>`;
   }
+  // 두 사람 이름 사이의 작은 하트
+  const namesHTML = () => `${esc(nm("A"))} <svg class="nmh" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5.2 16.2 1 12.3 1 7.4 1 3.8 3.7 1 7.1 1c2 0 3.8 1 4.9 2.7C13.1 2 14.9 1 16.9 1 20.3 1 23 3.8 23 7.4c0 4.9-4.2 8.8-11 13.6z"/></svg> ${esc(nm("B"))}`;
   const HOUSE_SVG = `<svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><path d="M4 14 17 3l13 11" fill="none" stroke="#5F8A57" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="8" y="13" width="18" height="14" rx="2" fill="#fff" stroke="#5F8A57" stroke-width="2"/><path d="M17 24c-3-2-5-3.6-5-5.6 0-1.4 1-2.4 2.4-2.4 1 0 1.9.6 2.6 1.5.7-.9 1.6-1.5 2.6-1.5 1.4 0 2.4 1 2.4 2.4 0 2-2 3.6-5 5.6z" fill="#C98B95"/></svg>`;
   function couple() { return `<div class="couple">${S.profile.couplePhoto ? `<img alt="" src="${esc(S.profile.couplePhoto)}">` : HOUSE_SVG}</div>`; }
   function bar(p, c) { const w = typeof p === "number" ? Math.max(0, Math.min(1, p)) * 100 : 0; return `<div class="bar ${c || ""}"><i style="width:${w.toFixed(1)}%"></i></div>`; }
@@ -7204,7 +7210,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const blocks = cfg.order.filter((k) => k !== "shortcuts" && cfg.on[k]).map((k) => homeBlock(k, ctx)).filter((b) => b && b.html);
     html = homeLayout(blocks);
     return `${top()}<main class="homev5">
-      <div class="hprof">${avatar("A")}${avatar("B")}<div class="hn"><b>${esc(nm("A"))} · ${esc(nm("B"))}</b><small>${esc(p.motto || "")}</small></div>${dd ? `<span class="dd">${dd}</span>` : ""}</div>
+      <div class="hprof">${avatar("A")}${avatar("B")}<div class="hn"><b>${namesHTML()}</b><small>${esc(p.motto || "")}</small></div>${dd ? `<span class="dd">${dd}</span>` : ""}</div>
       <button class="nwcard" data-tab="assets"><span class="l">우리 순자산 · ${nwD === todayStr() ? "오늘 기준" : `${+nwD.slice(5, 7)}월 말`}</span>
         <span class="row"><span class="v ${cls(netV)}"${netV == null ? "" : ` data-num="nw" data-v="${netV}"`}>${netV == null ? "아직 없어요" : won(netV)}${shown.status === "미확정" ? ' <span class="pill">미확정</span>' : ""}</span>${sp}</span>
         ${chg != null ? `<span class="s ${chg >= 0 ? "up" : "down"}">지난달 말보다 ${chg >= 0 ? "+" : ""}${won(chg)}</span>` : shown.net == null ? `<span class="s">통장 하나만 등록하면 계산돼요</span>` : ""}</button>
@@ -9323,10 +9329,53 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       ${R.boundary ? `<p class="note keep">${I("info")} 규칙을 바꾼 첫 기간이라 직전 기간 다음 날부터 시작해요(겹치거나 빠지는 날 없음).</p>` : ""}
       ${(S.ledgerHist || []).length > 1 ? `<p class="note keep">${I("history")} 바꾸기 전 기간과 정산을 마친 달은 그때 기준 그대로예요.</p>` : ""}</div>`;
   }
+  // ------------------------------------------------------------ 프로필 사진 크기·위치 조절 (v0.9.18)
+  // draft: src(줄인 사진)·w·h, z=틀을 꽉 채우는 크기의 몇 배인지(1~4), cx·cy=틀 가운데에 오는 사진 속 위치(0~1)
+  const CROP_MAX = 4;
+  function cropOpen(k, url, done) {
+    const im = new Image();
+    im.onload = () => { const s = Math.min(1, 1400 / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.width * s)); c.height = Math.max(1, Math.round(im.height * s));
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); if (done) done();
+      draft = { kind: "crop", k, img: c, src: c.toDataURL("image/jpeg", 0.92), w: c.width, h: c.height, z: 1, cx: 0.5, cy: 0.5 };
+      sheet(`<h2>사진 크기·위치 조절<button data-act="close" aria-label="닫기">✕</button></h2>
+        <div class="crop ${k === "C" ? "wide" : ""}" id="crop" tabindex="0" role="group" aria-label="사진 위치. 끌거나 화살표 키로 옮기기"><img alt="" draggable="false" src="${draft.src}"><i></i></div>
+        <div class="cropz"><span class="s" aria-hidden="true">${I("image")}</span><input type="range" id="cropZ" min="1" max="${CROP_MAX}" step="0.01" value="1" aria-label="사진 크기"><span aria-hidden="true">${I("image")}</span></div>
+        <p class="note keep">손가락으로 끌어 옮기고, 두 손가락이나 막대로 크기를 바꿔요.</p>
+        <button class="btn" data-act="cropSave">이대로 저장</button>`); cropBind(); };
+    im.onerror = () => { if (done) done(); toast("사진을 읽지 못했어요", "bad"); };
+    im.src = url;
+  }
+  // 틀(fw×fh)에 맞춘 사진 배율·왼쪽 위 위치. 어느 쪽으로 옮겨도 빈틈이 생기지 않게 가운데 위치를 제한
+  function cropFit(d, fw, fh) {
+    d.z = Math.max(1, Math.min(CROP_MAX, d.z)); const s = Math.max(fw / d.w, fh / d.h) * d.z; const mx = fw / 2 / (d.w * s), my = fh / 2 / (d.h * s);
+    d.cx = Math.max(mx, Math.min(1 - mx, d.cx)); d.cy = Math.max(my, Math.min(1 - my, d.cy));
+    return { s, x: fw / 2 - d.cx * d.w * s, y: fh / 2 - d.cy * d.h * s };
+  }
+  function cropBind() {
+    const box = $("#crop"), im = $("img", box), zr = $("#cropZ"), d = draft, pt = new Map();
+    const size = () => [$("i", box).clientWidth, $("i", box).clientHeight];
+    const draw = () => { const [fw, fh] = size(), q = cropFit(d, fw, fh); im.style.width = d.w * q.s + "px"; im.style.height = d.h * q.s + "px"; im.style.transform = `translate(${(box.clientWidth - fw) / 2 + q.x}px,${(box.clientHeight - fh) / 2 + q.y}px)`; zr.value = d.z; };
+    const pan = (dx, dy) => { const s = cropFit(d, ...size()).s; d.cx -= dx / (d.w * s); d.cy -= dy / (d.h * s); };
+    const gap = () => { const [a, b] = [...pt.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+    box.addEventListener("pointerdown", (e) => { if (pt.size > 1) return; pt.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { box.setPointerCapture(e.pointerId); } catch (_) {} });
+    box.addEventListener("pointermove", (e) => { const p = pt.get(e.pointerId); if (!p) return; const g0 = pt.size > 1 ? gap() : 0; pan((e.clientX - p.x) / pt.size, (e.clientY - p.y) / pt.size); p.x = e.clientX; p.y = e.clientY; if (g0) d.z *= gap() / g0; draw(); });
+    ["pointerup", "pointercancel"].forEach((n) => box.addEventListener(n, (e) => pt.delete(e.pointerId)));
+    box.addEventListener("wheel", (e) => { e.preventDefault(); d.z *= Math.exp(-e.deltaY / 500); draw(); }, { passive: false });
+    box.addEventListener("keydown", (e) => { const m = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key]; if (!m) return; e.preventDefault(); pan(...m); draw(); });
+    zr.addEventListener("input", () => { d.z = +zr.value; draw(); });
+    draw();
+  }
+  function cropSave() {
+    const d = draft; if (!d || d.kind !== "crop") return; const W = 400, H = d.k === "C" ? Math.round(W * 7 / 9) : W;
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const q = cropFit(d, W, H), g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(d.img, q.x, q.y, d.w * q.s, d.h * q.s);
+    const data = c.toDataURL("image/jpeg", 0.85);
+    S.profile = d.k === "C" ? { ...S.profile, couplePhoto: data } : { ...S.profile, [d.k]: { ...S.profile[d.k], photo: data } };
+    closeSheet(); ui.keepScroll = true; save("사진을 저장했어요");
+  }
   function settingsPage() {
     const p = S.profile;
     const ph = (k, label) => `<div class="photo-row">${k === "C" ? couple() : avatar(k)}<div style="flex:1"><b>${esc(label)}</b><br><label class="pickbtn">사진 고르기<input type="file" accept="image/*" data-photo="${k}" aria-label="${esc(label)} 사진" hidden></label>
-      ${(k === "C" ? p.couplePhoto : p[k].photo) ? `<button class="chip" data-delphoto="${k}">사진 지우기</button>` : ""}</div></div>`;
+      ${(k === "C" ? p.couplePhoto : p[k].photo) ? `<button class="chip" data-cropphoto="${k}">크기 조절</button> <button class="chip" data-delphoto="${k}" aria-label="사진 지우기">지우기</button>` : ""}</div></div>`;
     return `${top()}<main>${ptitle("circle-user-round", "프로필·기념일")}
       <div class="card"><h3>⟦image⟧ 사진 (선택)</h3>${ph("A", nm("A"))}${ph("B", nm("B"))}${ph("C", "우리 둘")}
         <p class="note">사진은 작게 줄여 저장하고 우리 둘만 볼 수 있어요.</p></div>
@@ -10014,7 +10063,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (inDrawer && curGroup && !ui.menuTouched) open.add(curGroup);      // 현재 위치의 그룹만 펼쳐 둠(나머지는 접힘)
     const p = S.profile; const dd = p.wedding ? OM.dateDiff(p.wedding, todayStr()) : null;
     const item = ([k, i, l]) => `<button class="mi ${cur === k ? "on" : ""}" data-mgo="${k}" ${PAGES[k] ? `data-tab="${k}"` : ""} ${cur === k ? 'aria-current="page"' : ""}>${I(i)}<span>${esc(l)}</span>${cur === k ? `<i class="dot" aria-hidden="true"></i>` : ""}</button>`;
-    const head = `<div class="mhead"><div class="mprof">${avatar("A", 36)}${avatar("B", 36)}<div class="mn"><b>${esc(nm("A"))} · ${esc(nm("B"))}</b><small>${esc(nm(me()))}님으로 보는 중${dd != null && dd >= 0 ? ` · 결혼 D+${dd.toLocaleString("ko-KR")}` : ""}</small></div></div>
+    const head = `<div class="mhead"><div class="mprof">${avatar("A", 36)}${avatar("B", 36)}<div class="mn"><b>${namesHTML()}</b><small>${esc(nm(me()))}님으로 보는 중${dd != null && dd >= 0 ? ` · 결혼 D+${dd.toLocaleString("ko-KR")}` : ""}</small></div></div>
       <div class="mshort">${myShort().map((k) => { const it = MENU_ITEMS[k]; return `<button data-mgo="${k}" class="${cur === k ? "on" : ""}">${I(it.icon)}<span>${esc(it.label.replace("·", "·​"))}</span></button>`; }).join("")}<button class="medit" data-act="shortEdit" aria-label="바로가기 편집">${I("pencil")}<span>편집</span></button></div></div>`;
     const groups = MENU.map((g) => { const on = !inDrawer || open.has(g.id);
       return `<section class="mg ${on ? "open" : ""}" data-mg="${g.id}"><button class="mgh" data-mgt="${g.id}" aria-expanded="${on}" aria-controls="mg-${g.id}">${I(g.icon)}<b>${esc(g.label)}</b>${g.id === curGroup ? `<i class="dot" aria-hidden="true"></i>` : ""}<span class="chev">${I("chevron-down")}</span></button>
@@ -11079,6 +11128,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (ds.move !== undefined) return openMove(+ds.move);
     if (ds.ui) { const [k, v] = ds.ui.split(":"); return setUI({ [k]: v }, "바꿨어요 · 내 화면에만 적용돼요"); }
     if (ds.disp) { return setUI({ money: ds.disp }, ds.disp === "exact" ? "정확한 원 단위로 보여 줘요" : "간단 표시로 보여 줘요"); }
+    if (ds.cropphoto) return cropOpen(ds.cropphoto, ds.cropphoto === "C" ? S.profile.couplePhoto : S.profile[ds.cropphoto].photo);
     if (ds.delphoto) { if (ds.delphoto === "C") S.profile.couplePhoto = ""; else S.profile[ds.delphoto].photo = ""; return save("사진을 지웠어요"); }
     if (ds.delcat) { S.categories = (S.categories || []).filter((c) => c !== ds.delcat); ui.keepScroll = true; return save("분류를 지웠어요"); }
     if (ds.help) { const prev = $(".sheet") && $(".sheet-bg") ? $(".sheet").innerHTML : null; showHelp(ds.help); return; }
@@ -11146,6 +11196,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       sheet(txSheet()); return;
     }
     switch (ds.act) {
+      case "cropSave": return cropSave();
       case "regOpen": return openReg(null);
       case "regSave": return regSave();
       case "regSame": { const t = draft.lastType; draft.mat = null; if (t === "card") { draft = null; return openCard(null); } draft.type = t; draft.done = false; draft.name = ""; draft.amtTxt = ""; draft.category = null; return sheet(regSheet(), { swap: "fwd" }); }
@@ -11447,14 +11498,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (t.id === "histChecked") { S.giftCfg = { ...(S.giftCfg || {}), historyChecked: t.checked }; ui.keepScroll = true; return save(t.checked ? "확인 표시를 했어요" : "확인 표시를 풀었어요"); }
     if (draft && draft.kind === "move" && (t.dataset.use !== undefined || ["m_from", "m_amt", "m_date"].includes(t.id))) { refreshReview(); return; }
     if (t.dataset.photo) {
-      const f = t.files[0]; if (!f) return; const k = t.dataset.photo;
-      if (!/^image\//.test(f.type)) return toast("사진 파일만 올릴 수 있어요");
-      const img = new Image(); const url = URL.createObjectURL(f);
-      img.onload = () => { const c = document.createElement("canvas"); const s = Math.min(1, 320 / Math.max(img.width, img.height)); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); const data = c.toDataURL("image/jpeg", 0.82); URL.revokeObjectURL(url);
-        if (k === "C") S.profile.couplePhoto = data; else S.profile[k].photo = data; save("사진을 넣었어요"); };
-      img.onerror = () => toast("사진을 읽지 못했어요");
-      img.src = url;
+      const f = t.files[0]; if (!f) return; const k = t.dataset.photo; t.value = "";
+      if (!/^image\//.test(f.type)) return toast("사진 파일만 올릴 수 있어요", "bad");
+      const url = URL.createObjectURL(f); cropOpen(k, url, () => URL.revokeObjectURL(url));
     }
   });
   function applyHash(h) { if (h === "merchant" || h === "ana") { ui.tab = "tx"; ui.txSeg = "ana"; } else if (h === "cal") { ui.tab = "tx"; ui.txSeg = "cal"; } else if (h && h !== "add" && PAGES[h]) ui.tab = h; }
