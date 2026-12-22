@@ -1380,6 +1380,11 @@ html[data-motion="min"] .scard .sbar i{animation:none}
 .hedpi .hedin>*{margin:0!important}
 .hedplus{align-self:flex-end;margin:0 10px 10px;display:flex;align-items:center;gap:3px;background:var(--rose);color:#fff;border-radius:14px;padding:4px 10px;font-size:12px;font-weight:700}
 .hedplus svg{width:13px;height:13px}
+
+/* v0.9.4 외화 */
+.fxhint{font-size:12px;color:var(--sub);margin:5px 2px 0;line-height:1.45}.fxhint b{color:var(--ink)}
+.ibig .fxline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:4px}.ibig .fxline b{font-size:calc(16px * var(--ts))}.ibig .fxline span{font-size:12px;color:var(--sub)}
+.fxsub{display:block;font-weight:400;font-size:11.5px;color:var(--sub);text-align:right}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3481,11 +3486,40 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     return (state.tx || []).filter((t) => t.date === base.date && touches(t) && !(t.baseMark && t.baseMark[markKey(base, key)]) && String(t.createdAt || "") > String(base.at) && !OM.txError(t));
   }
   // 이 계좌 잔액의 출발점(가장 최근 기준): 등록/시작 잔액 또는 date까지의 마지막 잔액 맞추기
+  // v0.9.4 외화: 잔액은 그 통화 단위(fcy)로 갖고 있고, 원화는 그날 고시환율(한국은행 매매기준율)로 계산
+  //  · 기준 잔액·잔액 맞추기에 { ccy, fcy }가 있으면 외화 계좌로 계산. 없는 예전(원화로 적은) 기록은 그대로 원화 계산
+  //  · 거래에는 통장별 외화 금액 t.fcy = { 계좌id: 금액 }. 없으면 거래한 날 환율로 나눠 계산
+  //  · 환율표는 가계부 기록이 아니라 서버 공용 값(setFx로 받음): [{ base_date, rates: { USD: [1340.9, 1], JPY: [828.87, 100] } }]
+  const CCY = { USD: ["미국 달러", "달러", 2], JPY: ["일본 엔", "엔", 0], EUR: ["유로", "유로", 2], CNY: ["중국 위안", "위안", 2], GBP: ["영국 파운드", "파운드", 2], HKD: ["홍콩 달러", "홍콩달러", 2], TWD: ["대만 달러", "대만달러", 2], THB: ["태국 바트", "바트", 2], VND: ["베트남 동", "동", 0], SGD: ["싱가포르 달러", "싱가포르달러", 2], AUD: ["호주 달러", "호주달러", 2], CAD: ["캐나다 달러", "캐나다달러", 2], CHF: ["스위스 프랑", "스위스프랑", 2], NZD: ["뉴질랜드 달러", "뉴질랜드달러", 2], PHP: ["필리핀 페소", "페소", 2], MYR: ["말레이시아 링깃", "링깃", 2], IDR: ["인도네시아 루피아", "루피아", 0] };
+  let FX = [];
+  function setFx(rows) {
+    FX = (rows || []).filter((r) => r && r.base_date && r.rates).map((r) => ({ d: String(r.base_date), r: r.rates })).sort((a, b) => a.d.localeCompare(b.d));
+  }
+  const fxLatest = () => (FX.length ? FX[FX.length - 1].d : null);
+  // 그날 환율 = 그날이나 그 전 마지막 고시(주말·공휴일은 직전 영업일). 환율표보다 앞선 날은 가장 이른 고시
+  function rateAt(ccy, date) {
+    let hit = null;
+    for (let i = FX.length - 1; i >= 0; i--) { const x = FX[i].r[ccy]; if (!x || !(+x[0] > 0)) continue; hit = { d: FX[i].d, x }; if (FX[i].d <= date) break; }
+    return hit ? { rate: +hit.x[0] / (+hit.x[1] || 1), shown: +hit.x[0], per: +hit.x[1] || 1, date: hit.d } : null;
+  }
+  const fxRound = (v, ccy) => { const k = 10 ** (CCY[ccy] ? CCY[ccy][2] : 2); return Math.round((v + Math.sign(v) * 1e-9) * k) / k; };
+  const fxOk = (v, ccy) => typeof v === "number" && isFinite(v) && v >= 0 && v <= 1e13 && Math.abs(fxRound(v, ccy) - v) < 1e-6;
+  const fxBase = (b) => !!(b && b.ccy && CCY[b.ccy] && typeof b.fcy === "number" && isFinite(b.fcy));
+  const toWon = (v, r) => Math.round(v * r.rate);
+  function fmtFx(v, ccy) { const c = CCY[ccy]; if (!c) return String(v); return v.toLocaleString("ko-KR", { minimumFractionDigits: Number.isInteger(v) ? 0 : c[2], maximumFractionDigits: c[2] }) + c[1]; }
+  const fxRateText = (ccy, r) => `${r.per === 1 ? "1" : r.per}${CCY[ccy][1]} = ${r.shown.toLocaleString("ko-KR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}원`;
+  // 거래가 이 외화 통장 잔액을 바꾼 외화 금액(+/−)
+  function fxFlow(t, assetId, ccy, won) {
+    const w = won === undefined ? flowOf(t, assetId) : won; if (!w) return 0;
+    const f = t.fcy && t.fcy[assetId];
+    if (fxOk(f, ccy) && f > 0) return w > 0 ? f : -f;
+    const r = rateAt(ccy, t.date); return r ? fxRound(w / r.rate, ccy) : null;
+  }
   function acctBase(state, assetId, date) {
     const op = (state.openings || []).find((o) => o.assetId === assetId);
     const adj = (state.balanceAdj || []).filter((a) => a.assetId === assetId && a.date <= date).sort((a, b) => (a.date + (a.at || "")).localeCompare(b.date + (b.at || ""))).pop();
-    if (adj && (!op || adj.date >= op.date)) return { id: adj.id, date: adj.date, at: adj.at, amount: adj.amount, kind: "adj" };
-    if (op) return { date: op.date, at: op.at, amount: op.amount, kind: "open" };
+    if (adj && (!op || adj.date >= op.date)) return { id: adj.id, date: adj.date, at: adj.at, amount: adj.amount, kind: "adj", ...(adj.ccy ? { ccy: adj.ccy, fcy: adj.fcy, fxRate: adj.fxRate } : {}) };
+    if (op) return { date: op.date, at: op.at, amount: op.amount, kind: "open", ...(op.ccy ? { ccy: op.ccy, fcy: op.fcy, fxRate: op.fxRate } : {}) };
     return null;
   }
   function accountBalance(state, assetId, date) {
@@ -3493,6 +3527,15 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     const b = acctBase(state, assetId, date);
     if (!b) return { known: false };
     if (op && date < op.date && b.kind !== "adj") return { known: false, why: "시작일 전" };
+    if (fxBase(b)) {
+      const r = rateAt(b.ccy, date) || (b.fxRate > 0 ? { rate: b.fxRate, shown: b.fxRate, per: 1, date: b.date, saved: true } : null);   // 환율표를 아직 못 받았으면 기준 잔액을 적을 때 쓴 환율
+      if (r) {
+        let u = b.fcy;
+        for (const t of state.tx || []) if (t.date <= date && !inBase(t, b, assetId)) { const f = fxFlow(t, assetId, b.ccy); u += f == null ? flowOf(t, assetId) / r.rate : f; }
+        u = fxRound(u, b.ccy);
+        return { known: true, balance: toWon(u, r), base: b.amount, from: b.date, asOf: date, adjusted: b.kind === "adj", fx: { ccy: b.ccy, units: u, rate: r } };
+      }
+    }
     let bal = b.amount;
     for (const t of state.tx || []) if (t.date <= date && !inBase(t, b, assetId)) bal += flowOf(t, assetId);
     return { known: true, balance: bal, base: b.amount, from: b.date, asOf: date, adjusted: b.kind === "adj" };
@@ -3583,7 +3626,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     const seen = new Map(); for (const a of v.assets || []) seen.set(a.id, a);
     const okAcc = (id) => { const a = seen.get(id); return !!a; };
     const redAcc = (id) => { const a = seen.get(id); return a && a.redacted; };
-    v.openings = (st.openings || []).filter((o) => okAcc(o.assetId));
+    v.openings = (st.openings || []).filter((o) => okAcc(o.assetId)).map((o) => (o.ccy && redAcc(o.assetId) ? (({ ccy, fcy, fxRate, ...x }) => x)(o) : o));     // 금액만 공개: 통화·외화 금액은 보내지 않음
     v.balanceAdj = (st.balanceAdj || []).filter((o) => okAcc(o.assetId)).map((o) => (redAcc(o.assetId) ? { id: o.id, assetId: o.assetId, date: o.date, at: o.at, amount: o.amount, memo: "", by: o.by } : o));
     return v;
   }
@@ -3731,7 +3774,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
   }
   Object.assign(OM, { cardCycleText, cardAt, cardWithHistory, payAlloc, undoPreview, markKey, inBase, baseUnsure, acctBase, cardVisConflict, cardError, instError, instSchedule, instAt, instDue, instOverview, feeKnown, instPurchaseTx, instEvent, cardBill, categoryStatsBill,
     PROFILES, parseCSV, detectProfile, normalizeStatement, suggestCategory, planImport, countPlan, sumPlan, applyImport, applyUpdates, undoImport, readXlsx, readXls, readHtmlTable, toDate, toInt,
-    accountBalance, accountCardError, billMonthOf, profileFromMap, reconcile, toIntStrict: toInt, instPayDate, expectedBalance, flowOf, startError, viewFor, mergeView, addM });
+    accountBalance, CCY, setFx, fxLatest, rateAt, fxRound, fxOk, fxBase, toWon, fmtFx, fxRateText, fxFlow, accountCardError, billMonthOf, profileFromMap, reconcile, toIntStrict: toInt, instPayDate, expectedBalance, flowOf, startError, viewFor, mergeView, addM });
   if (OM.LIST_KEYS && !OM.LIST_KEYS.includes("cards")) OM.LIST_KEYS.push("cards", "installments", "imports", "openings", "balanceAdj");
   if (typeof module !== "undefined" && module.exports) module.exports = OM;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -4958,7 +5001,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     { key: "sub", label: "주택청약", icon: "house", kind: "자산", cat: "청약", flow: true, inst: ["bank"] },
     { key: "invest", label: "주식·펀드", icon: "trending-up", kind: "자산", cat: "투자", flow: true, inst: ["sec", "bank"], valueLabel: "현재 평가금액" },
     { key: "pension", label: "연금저축", icon: "hourglass", kind: "자산", cat: "연금", flow: true, inst: ["sec", "bank"], valueLabel: "현재 평가금액" },
-    { key: "fx", label: "외화", icon: "globe", kind: "자산", cat: "외화", flow: true, inst: ["bank"], valueLabel: "원화 환산 금액" },
+    { key: "fx", label: "외화", icon: "globe", kind: "자산", cat: "외화", flow: true, inst: ["bank", "sec"], valueLabel: "원화 환산 금액" },
     { key: "cash", label: "현금", icon: "banknote", kind: "자산", cat: "현금", flow: true, inst: [] },
     { key: "card", label: "신용·체크카드", icon: "credit-card", kind: "card" },
     { key: "house", label: "부동산", icon: "building-2", kind: "house", valueLabel: "시세" },
@@ -5002,7 +5045,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     }
     if (hasBase(state, a.id)) {
       const b = a.kind === "부채" ? loanBalance(state, a.id, date) : OM.accountBalance(state, a.id, date);
-      if (b.known) return { value: b.balance, source: "calc", from: b.from, adjusted: b.adjusted };
+      if (b.known) return { value: b.balance, source: "calc", from: b.from, adjusted: b.adjusted, ...(b.fx ? { fx: b.fx } : {}) };
       if (b.why) return { value: 0, source: "none", why: b.why };
     }
     const row = OM.assetAt(state, a.id, date);
@@ -5072,7 +5115,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     for (const a of itemsAt(state, date)) {
       if (!ok(a.owner)) continue;
       const v = itemValue(state, a, date);
-      items.push({ id: a.id, a, kind: a.kind === "부채" ? "부채" : "자산", owner: a.owner, value: v.value, source: v.source, month: v.month, adjusted: v.adjusted, auto: false });
+      items.push({ id: a.id, a, kind: a.kind === "부채" ? "부채" : "자산", owner: a.owner, value: v.value, source: v.source, month: v.month, adjusted: v.adjusted, ...(v.fx ? { fx: v.fx } : {}), auto: false });
     }
     for (const c of state.cards || []) {
       if (!ok(c.owner) || c.cardType === "체크") continue;
@@ -5093,6 +5136,13 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     const T = regType(inp.type); if (!T || T.kind === "card" || T.kind === "house") return { ok: false, why: "카드·부동산은 전용 화면에서 등록해요" };
     const name = String(inp.name || "").trim().slice(0, 20);
     if (!name) return { ok: false, why: "별명을 적어 주세요" };
+    const isFx = T.key === "fx" && inp.ccy; let fxp = null;       // v0.9.4 외화는 그 통화 금액으로 등록 → 원화는 고시환율로 계산
+    if (isFx) {
+      if (!OM.CCY[inp.ccy]) return { ok: false, why: "통화를 골라 주세요" };
+      const f = +inp.fcy; if (inp.fcy == null || inp.fcy === "" || !OM.fxOk(f, inp.ccy)) return { ok: false, why: `지금 잔액을 ${OM.CCY[inp.ccy][1]} 단위로 적어 주세요` };
+      const r = OM.rateAt(inp.ccy, OM.validDate(inp.date) ? inp.date : OM.todayKST()); if (!r) return { ok: false, why: "고시환율을 아직 받지 못했어요. 인터넷 연결을 확인하고 잠시 뒤 다시 저장해 주세요" };
+      fxp = { ccy: inp.ccy, fcy: f, fxRate: r.rate }; inp = { ...inp, amount: OM.toWon(f, r) };
+    }
     const amt = Math.round(+inp.amount);
     if (!(amt >= 0 && amt <= OM.MAX_WON)) return { ok: false, why: `${T.valueLabel || "현재 잔액"}을 0원 이상으로 적어 주세요` };
     const date = OM.validDate(inp.date) ? inp.date : null; if (!date) return { ok: false, why: "기준일을 확인해 주세요" };
@@ -5103,12 +5153,12 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     const dup = OM.latestAssets(state).find((a) => a.owner === owner && (a.name || "") === name && (a.inst || "") === (inp.inst || "") && a.category === cat);
     if (dup) return { ok: false, why: "같은 이름의 항목이 이미 있어요. 목록에서 잔액을 맞춰 주세요", dupId: dup.id };
     const id = newId;
-    const row = { month: ym(date), id, name, owner, kind, category: cat, amount: amt, ...(inp.inst ? { inst: inp.inst } : {}), ...(inp.purpose === "용돈" && kind === "자산" ? { purpose: "용돈" } : {}) };
+    const row = { month: ym(date), id, name, owner, kind, category: cat, amount: amt, ...(fxp ? { ccy: fxp.ccy } : {}), ...(inp.inst ? { inst: inp.inst } : {}), ...(inp.purpose === "용돈" && kind === "자산" ? { purpose: "용돈" } : {}) };
     if (owner !== "공동" && inp.vis && (inp.vis !== "all" || row.purpose === "용돈")) row.vis = inp.vis;
     const now = inp.now || new Date().toISOString();                       // createdAt과 같은 기준(UTC ISO)
     const today = inp.today || OM.todayKST(Date.parse(now));
     // 오늘 잔액으로 등록하면 '지금 이 순간' 잔액(at). 기준일을 지난 날로 고르면 예전처럼 그날 아침 잔액(그날 거래부터 더함)
-    const openings = [...(state.openings || []).filter((o) => o.assetId !== id), { assetId: id, date, amount: amt, ...(date === today ? { at: now.slice(0, 16) } : {}) }];
+    const openings = [...(state.openings || []).filter((o) => o.assetId !== id), { assetId: id, date, amount: amt, ...(fxp || {}), ...(date === today ? { at: now.slice(0, 16) } : {}) }];
     return { ok: true, id, state: { ...state, assets: [...(state.assets || []), row], openings }, row };
   }
   // 예전 항목(기준 잔액 없음)을 '지금 잔액' 방식으로: 최근 월말 기록을 그 달 말 기준 잔액으로 이어 줌(사용자가 누를 때만)
@@ -5121,8 +5171,8 @@ html[data-motion="min"] .scard .sbar i{animation:none}
   // 잔액 변경 이력(기준 잔액·조정·거래): 계좌 상세 화면용
   function balanceHistory(state, id) {
     const out = [];
-    for (const o of state.openings || []) if (o.assetId === id) out.push({ date: o.date, kind: "base", amount: o.amount });
-    for (const b of state.balanceAdj || []) if (b.assetId === id) out.push({ date: b.date, at: b.at, kind: "adj", amount: b.amount, memo: b.memo });
+    for (const o of state.openings || []) if (o.assetId === id) out.push({ date: o.date, kind: "base", amount: o.amount, ...(OM.fxBase(o) ? { ccy: o.ccy, fcy: o.fcy } : {}) });
+    for (const b of state.balanceAdj || []) if (b.assetId === id) out.push({ date: b.date, at: b.at, kind: "adj", amount: b.amount, memo: b.memo, ...(OM.fxBase(b) ? { ccy: b.ccy, fcy: b.fcy } : {}) });
     return out.sort((x, y) => (y.date + (y.at || "")).localeCompare(x.date + (x.at || "")));
   }
   function txOf(state, id) {
@@ -5137,6 +5187,19 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     if (t.accountId === id) d += ["수입", "환불", "공동환급", "대출실행"].includes(t.type) ? t.amount : -t.amount;
     if (t.toAccountId === id && ["이체", "저축", "공동입금", "용돈지급", "공동반환"].includes(t.type)) d += t.amount;
     return d;
+  }
+
+  // v0.9.4 이 거래가 바꾸는 외화 통장(기준 잔액이 외화인 것만): [{ id, a, ccy, sign, won }]
+  function fxTouched(state, t) {
+    const c = t.cardId && (state.cards || []).find((x) => x.id === t.cardId);
+    const ids = [...new Set([t.accountId, t.toAccountId, c && c.cardType === "체크" ? c.accountId : null].filter(Boolean))]; const out = [];
+    for (const id of ids) {
+      const b = OM.acctBase(state, id, OM.todayKST()) || OM.acctBase(state, id, t.date); if (!OM.fxBase(b)) continue;
+      const a = OM.latestAssets(state).find((x) => x.id === id); if (!a || a.redacted) continue;
+      const w = txDelta(state, { ...t, amount: 1 }, id); if (!w) continue;
+      out.push({ id, a, ccy: b.ccy, sign: w > 0 ? 1 : -1 });
+    }
+    return out;
   }
 
   // ------------------------------------------------------------ 배우자 화면: '금액만 공개' 항목은 서버가 계산한 금액만 내려줌 (v0.7.2)
@@ -5268,7 +5331,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     return out;
   }
 
-  Object.assign(OM, { loanProgress, homeView, REG_TYPES, regType, regTypeOf, hasBase, loanBalance, seriesAt, itemValue, cardOutstanding, itemsAt, sheetAt, sheetNow, registerItem, linkLegacy, balanceHistory, txOf, txDelta, viewFor, monthEndOf: monthEnd });
+  Object.assign(OM, { fxTouched, loanProgress, homeView, REG_TYPES, regType, regTypeOf, hasBase, loanBalance, seriesAt, itemValue, cardOutstanding, itemsAt, sheetAt, sheetNow, registerItem, linkLegacy, balanceHistory, txOf, txDelta, viewFor, monthEndOf: monthEnd });
   if (typeof module !== "undefined" && module.exports) module.exports = OM;
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
@@ -5848,7 +5911,12 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     const v = prevView(st, viewer, todayIn);
     const other = otherOf(viewer); if (!other) return v;
     const today = todayIn || OM.todayKST();
-    v.tx = (v.tx || []).filter((t) => !(t.redacted && t.wallet === other));
+    const fxSee = new Set((v.assets || []).filter((a) => !a.redacted).map((a) => a.id));
+    v.tx = (v.tx || []).filter((t) => !(t.redacted && t.wallet === other)).map((t) => {     // v0.9.4 상대가 내용을 볼 수 없는 계좌의 외화 금액은 거래에서도 뺌
+      if (!t.fcy) return t; const c = t.cardId && (st.cards || []).find((x) => x.id === t.cardId); const okId = new Set([t.accountId, t.toAccountId, c && c.accountId].filter((k) => k && fxSee.has(k)));
+      const ks = Object.keys(t.fcy); if (ks.every((k) => okId.has(k))) return t;
+      const { fcy, fcyAuto, ...r } = t; const f = Object.fromEntries(ks.filter((k) => okId.has(k)).map((k) => [k, fcy[k]])); return Object.keys(f).length ? { ...r, fcy: f, ...(fcyAuto ? { fcyAuto } : {}) } : r;
+    });
     const sums = new Map();
     for (const t of st.tx || []) {
       if (t.wallet !== other || (t.vis || "all") !== "amount" || OM.txError(t) || t.date > today) continue;
@@ -6020,6 +6088,16 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     const op = (st.openings || []).find((q) => q.assetId === a.id);
     if (op && x.date < op.date) { out.err = `기준 잔액 날짜(${op.date})보다 앞선 날로는 조정할 수 없어요`; return out; }
     const v = OM.itemValue(st, a, x.date); out.calc = v.source === "none" ? null : v.value;
+    if (x.ccy) {          // v0.9.4 외화: 그 통화 금액으로 맞춤(원화는 그날 고시환율)
+      out.fcalc = v.fx && v.fx.ccy === x.ccy ? v.fx.units : null; out.rate = OM.rateAt(x.ccy, x.date);
+      if (!out.rate) { out.err = "고시환율을 아직 받지 못했어요. 잠시 뒤 다시 해 주세요"; return out; }
+      if (x.fcy == null || x.fcy === "") { out.err = "변경할 실제 잔액을 적어 주세요"; return out; }
+      if (!OM.fxOk(+x.fcy, x.ccy)) { out.err = `잔액을 ${OM.CCY[x.ccy][1]} 단위로 확인해 주세요`; return out; }
+      out.amount = OM.toWon(+x.fcy, out.rate); out.diff = out.calc == null ? null : out.amount - out.calc; out.fdiff = out.fcalc == null ? null : OM.fxRound(+x.fcy - out.fcalc, x.ccy);
+      if (!String(x.reason || "").trim()) { out.err = "조정 사유를 적어 주세요"; return out; }
+      if (!x.editId && out.fdiff === 0) out.err = "계산된 금액과 같아요. 조정하지 않아도 돼요";
+      return out;
+    }
     if (x.amount == null || x.amount === "") { out.err = "변경할 실제 금액을 적어 주세요"; return out; }
     if (!(Number.isInteger(+x.amount) && +x.amount >= 0)) { out.err = "금액은 0원 이상 원 단위로 적어 주세요"; return out; }
     out.diff = out.calc == null ? null : +x.amount - out.calc;
@@ -6030,7 +6108,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
   // 저장할 기록(지난 날짜는 그날 마지막 잔액, 오늘은 적은 순간 잔액)
   function adjRecord(a, o, by, stamp) {
     const today = o.today || new Date().toISOString().slice(0, 10);
-    return { id: o.id, assetId: a.id, date: o.date, at: o.date < today ? o.date + "T23:59" : stamp, amount: +o.amount, memo: String(o.reason).trim().slice(0, 30), calc: o.calc, diff: o.diff, kind2: adjKind(a), by };
+    return { id: o.id, assetId: a.id, date: o.date, at: o.date < today ? o.date + "T23:59" : stamp, amount: +o.amount, memo: String(o.reason).trim().slice(0, 30), calc: o.calc, diff: o.diff, kind2: adjKind(a), by, ...(o.ccy ? { ccy: o.ccy, fcy: +o.fcy, fxRate: o.fxRate } : {}) };
   }
 
   Object.assign(OM, { loanTxError, loanLow, viewFor, mergeView, rangeStats, rangeCompare, rangeSeries, MAT_CATS, MAT_ALERTS, matCan, matError, matInfo, matDone, matTxError, maturityList, maturityNotices, matReceiveTx, diffDays, ADJ_REASONS, ADJ_LABEL, adjKind, adjLocked, adjPreview, adjRecord });
@@ -6165,7 +6243,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY || "ourmoney.proto.v4";
   const OLD_KEYS = ["ourmoney.proto.v3", "ourmoney.proto.v2"];   // 이전 버전 저장소: 읽어서 옮기고 원본은 남겨 둠
   const LAB = (() => { try { return /[?&]lab=1/.test(location.search) || localStorage.getItem("om.lab") === "1"; } catch (e) { return false; } })();   // 검증 안 된 엑셀 자동 가져오기는 실험 모드에서만
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.3 (서버 연결 시험판)" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.4 (서버 연결 시험판)" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -7355,6 +7433,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (t && t.redacted) return toast(`${nm(t.wallet)}님이 금액만 공개한 거래예요. 내용은 볼 수 없고 고칠 수 없어요`);
     if (t && t.wallet === "공동" && txRO()) return roToast();
     draft = t ? { ...t } : { id: null, date: todayStr(), type: "소비", wallet: me(), scope: "공동", category: "", amount: null, merchant: "", memo: "", vis: S.profile[me()].defVis || "all" };
+    if (t && t.fcy) draft.fcyTxt = Object.fromEntries(Object.entries(t.fcy).filter(([k]) => !(t.fcyAuto || []).includes(k)).map(([k, v]) => { const b = OM.acctBase(S, k, todayStr()); return [k, fxTxt(v, OM.fxBase(b) ? b.ccy : "USD")]; }));
+    if (t && t.fcy) draft.amtAuto = Object.entries(t.fcy).some(([k, v]) => { if ((t.fcyAuto || []).includes(k)) return false; const b = OM.acctBase(S, k, todayStr()); const r = OM.fxBase(b) && OM.rateAt(b.ccy, t.date); return !!r && OM.toWon(v, r) === t.amount; });   // 고시환율로 채웠던 원화면 외화를 고칠 때 같이 바뀜
     draft.kind = "tx"; draft.token = uid(); draft.delArm = false; draft.sugNote = null;
     if (!t && kind) { draft.k = kind; draft.fromPicker = true; }
     if (!t && pre) Object.assign(draft, pre);          // v0.8.3 계좌 상세의 입금·이체 기록: 대상 계좌를 미리 고름(바꿀 수 있음)
@@ -7430,6 +7510,21 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     return `<div class="f"><label>${label}</label><div class="mrow">${list.map((ref) => meansChip(ref, cur === ref, attr)).join("")}
       ${extra || ""}${attr === "from" || attr === "to" ? `<button class="mchip ${cur === "ext" ? "on" : ""}" data-${attr}="ext" aria-pressed="${cur === "ext"}"><span class="mt"><b>등록 안 한 계좌</b><small>잔액 계산에서 빠져요</small></span></button>` : ""}<button class="mchip add" data-act="paysPage">${I("plus")}<span class="mt"><b>추가</b></span></button></div></div>`;
   }
+  // v0.9.4 외화 통장이 걸린 거래: 외화 금액 칸(비우면 거래일 고시환율로 계산). 외화만 적어도 원화가 채워짐
+  function fxFields(d, tx) {
+    if (!tx) return ""; const xs = OM.fxTouched(S, { ...tx, date: d.date }); if (!xs.length) return "";
+    return xs.map((x) => { const r = OM.rateAt(x.ccy, d.date); const txt = (d.fcyTxt || {})[x.id] || ""; const auto = r && d.amount ? fxTxt(OM.fxRound(d.amount / r.rate, x.ccy), x.ccy) : "0";
+      return `<div class="f"><label for="fcy_${esc(x.id)}">${esc(x.a.name || "외화 통장")}에서 ${x.sign > 0 ? "들어온" : "나간"} 금액 <small class="muted">(${esc(ccyUnit(x.ccy))})</small></label><input id="fcy_${esc(x.id)}" class="fmoney" data-fcy="${esc(x.id)}" data-ccy="${x.ccy}" inputmode="decimal" autocomplete="off" placeholder="${esc(auto)}" value="${esc(txt)}"><div class="fxhint">${r ? `비워 두면 ${fxDay(r.date)} 고시 ${esc(OM.fxRateText(x.ccy, r))}로 계산해요` : "고시환율을 받는 중이에요. 외화 금액을 적어 주세요"}</div></div>`; }).join("");
+  }
+  function fxLive(el) {          // 원화·외화·날짜가 바뀌면 서로 맞춤(직접 적은 값은 건드리지 않음)
+    const d = draft; if (!d || d.kind !== "tx") return; const xs = $$("input[data-fcy]"); if (!xs.length) return;
+    const amt = $("#amt"), dt = ($("#date") || {}).value || d.date;
+    if (el && el.dataset.fcy) { const v = fnum(el.value), r = OM.rateAt(el.dataset.ccy, dt);
+      if (r && (d.amtAuto || !num(amt.value))) { d.amtAuto = !!v; const w = v ? OM.toWon(v, r) : null; amt.value = w ? w.toLocaleString("ko-KR") : ""; d.amount = w; const h = $("#amtHint"); if (h) h.textContent = w ? `${korWon(w)} · 고시환율로 계산` : "원"; } }
+    else if (el && el.id === "amt") d.amtAuto = false;
+    else if (el && d.amtAuto) { const x = [...xs].find((q) => fnum(q.value)); if (x) return fxLive(x); }
+    const w = num(amt.value); xs.forEach((x) => { const r = OM.rateAt(x.dataset.ccy, dt); x.placeholder = r && w ? fxTxt(OM.fxRound(w / r.rate, x.dataset.ccy), x.dataset.ccy) : "0"; });
+  }
   function txSheet() {
     const d = draft; const k = d.k || "지출";
     const t0 = todayStr();
@@ -7462,6 +7557,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       ${d.nl && nlNeed("amount") ? `<div class="nlline">금액${nlMark("amount")}</div>${nlAmtCand(d)}` : ""}
       ${catChips}
       ${k === "지출" ? meansRow("결제수단" + nlMark("means"), "spend", "means", d.means) : k === "수입" ? meansRow("입금 계좌" + nlMark("into"), "in", "into", d.into) : meansRow("출금 계좌" + nlMark("from"), "from", "from", d.from) + meansRow("입금 계좌" + nlMark("to"), "to", "to", d.to)}
+      ${fxFields(d, tx)}
       ${savAsk(d, cls5) ? `<div class="f savask"><label>${I("lock")} 용돈과 다른 돈이 함께 있는 계좌예요. 이 계좌를 어떻게 보여 줄까요?</label><div class="chips wrap">${chip("savVis", "private", "나만 보기")}${chip("savVis", "all", "배우자에게도 공개")}</div></div>` : ""}
       ${!cls5.ok && cls5.ask ? `<div class="f"><label>${esc(cls5.why)}</label><div class="chips wrap">${cls5.ask.map((x) => chip("purposeT", x, x)).join("")}</div></div>` : ""}
       ${k === "지출" && personal ? `<div class="chips wrap tog">${tog("shared", "공동생활비", "users")}${tog("allowance", "용돈에서", "wallet")}</div>` : ""}
@@ -7524,6 +7620,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const ac = $("#acctSel"); if (ac) d.accountId = ac.value || undefined;
     const at = $("#acctTo"); if (at) d.toAccountId = at.value || undefined;
     const pt = $("#purposeT"); if (pt) d.purposeT = pt.value;
+    $$("input[data-fcy]").forEach((x) => { d.fcyTxt = { ...(d.fcyTxt || {}), [x.dataset.fcy]: x.value }; });
   }
   function saveTx() {
     readDraft();
@@ -7562,6 +7659,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (d.vis && d.vis !== "all" && rec.wallet === me() && OM.visAllowedTx(rec)) rec.vis = d.vis;
     if ((rec.scope === "용돈" || OM.touchesAllowance(S, rec)) && rec.wallet === me() && d.vis === "all") rec.vis = "all";          // 용돈은 기본 비공개라 '전체 공개'를 고르면 적어 둠
     if (rec.scope === "용돈" && rec.wallet !== me() && rec.wallet !== "공동") { $("#err").textContent = "배우자의 용돈 거래는 배우자만 기록해요"; return; }
+    { const F = {}, au = []; for (const x of OM.fxTouched(S, rec)) {          // v0.9.4 외화 금액(적은 값 그대로, 비우면 거래일 고시환율)
+        const v = fnum((d.fcyTxt || {})[x.id]); const r = OM.rateAt(x.ccy, rec.date);
+        if (v) { if (!OM.fxOk(v, x.ccy)) { $("#err").textContent = "외화 금액을 확인해 주세요"; return; } F[x.id] = v; }
+        else if (r && rec.amount) { F[x.id] = OM.fxRound(rec.amount / r.rate, x.ccy); au.push(x.id); } }
+      if (Object.keys(F).length) { rec.fcy = F; if (au.length) rec.fcyAuto = au; } }
     const e = OM.txError(rec);
     if (e) { $("#err").textContent = { "금액 확인": "금액을 1원 이상 정수로 적어 주세요", "분류 필요": "분류를 골라 주세요", "날짜 확인": "날짜를 확인해 주세요(2000~2099년, 실제 있는 날짜)", "용돈 범위 확인": "용돈은 개인 지갑의 소비·환불만 돼요" }[e] || e; return; }
     if (d.nl && !d.id && !d.dupArm) { const lv = OM.dupCheck(S, rec).level; if (lv !== "none") { d.dupArm = true; $("#err").textContent = `${lv === "same" ? "이미 같은 거래가 있어요" : "비슷한 거래가 있어요"}. 그래도 저장하려면 한 번 더 눌러 주세요`; return; } }   // 자연어 등록: 기존 중복 규칙(dupCheck) 그대로, 한 번 더 확인
@@ -7580,7 +7682,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       S.installments = [...(S.installments || []), ins]; rec.instId = iid; rec.memo = `${rec.memo || ""} (${m}개월 할부)`.trim().slice(0, 80);
     }
     if (old) { if (old.rev !== d.rev) { toast("상대방이 먼저 수정했어요. 최신 내용으로 다시 열어 주세요(모의 충돌 방지)"); ui.saving = false; closeSheet(); return; }
-      const nw = { ...old }; ["toSpouse", "assetId", "vis", "planKey", "cardId", "accountId", "toAccountId", "payId", "ext", "billMonth"].forEach((k) => delete nw[k]);
+      const nw = { ...old }; ["toSpouse", "assetId", "vis", "planKey", "cardId", "accountId", "toAccountId", "payId", "ext", "billMonth", "fcy", "fcyAuto"].forEach((k) => delete nw[k]);
       S.tx[S.tx.indexOf(old)] = { ...nw, ...rec, updatedAt: now, rev: old.rev + 1 }; }
     else S.tx.push({ ...rec, createdBy: me(), createdAt: now, updatedAt: now, rev: 1 });
     if (d.hsKey && !old) hsLink(d.hsKey, rec.id, rec.amount, rec.date);
@@ -9117,13 +9219,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const t0 = todayStr();
     const tab = ui.assetTab || "전체";
     const pass = (a) => tab === "전체" || (tab === "나" ? a.owner === me() : tab === "배우자" ? a.owner === other() : a.owner === "공동");
-    const accXs = accounts().filter(pass).map((a) => { const v = OM.itemValue(S, a, t0); return { a, kind: "자산", value: v.value, source: v.source, month: v.month, adjusted: v.adjusted }; });
+    const accXs = accounts().filter(pass).map((a) => { const v = OM.itemValue(S, a, t0); return { a, kind: "자산", fx: v.fx, value: v.value, source: v.source, month: v.month, adjusted: v.adjusted }; });
     const rows = rowsWithCards(accXs);
     const tot = accounts().filter(pass).reduce((s, a) => s + OM.itemValue(S, a, t0).value, 0);
     const myStart = (S.start || {})[me()];
     const accIds = new Set(accounts().map((a) => a.id));
     const others = OM.latestAssets(S).filter((a) => !accIds.has(a.id) && pass(a));
-    const orow = (a) => { const v = OM.itemValue(S, a, t0); return itemRow({ a, kind: a.kind, value: v.value, source: v.source, month: v.month, adjusted: v.adjusted }); };
+    const orow = (a) => { const v = OM.itemValue(S, a, t0); return itemRow({ a, kind: a.kind, fx: v.fx, value: v.value, source: v.source, month: v.month, adjusted: v.adjusted }); };
     return `${top()}<main>${ptitle("wallet-cards", "계좌·카드")}${acctHub("accounts")}
       ${tabs5("assetTab", tab)}
       <div class="card flat"><h3>계좌 <small>${dateTxt(t0)} · 합계 ${won(tot)}</small>${accXs.some((x) => savKind(x.a)) ? savToggle() : ""}</h3>${rows || `<div class="empty7"><b>아직 등록한 계좌가 없어요</b><p class="muted">통장 하나만 등록하면 바로 시작해요.</p></div>`}</div>
@@ -9137,6 +9239,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (OM.latestAssets(S).some((x) => x.id === id)) return openItem(id);     // v0.8.3 계좌 상세는 한 곳(항목 상세)으로
     const a = accounts().find((x) => x.id === id); if (!a) return;
     if (a.redacted) return toast(`${nm(a.owner)}님이 금액만 공개한 계좌예요`);
+    if (isFxAcct(a.id)) return openItem(a.id);        // 외화 통장은 외화 단위 화면에서만 맞춤
     const t0 = todayStr(); const asOf = ui.month < t0.slice(0, 7) ? monthEnd(ui.month) : t0;
     draft = { kind: "acct", a, asOf, delArm: false }; sheet(acctSheet());
   }
@@ -9178,15 +9281,16 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     else S.assets = [...S.assets, { ...a, month: m, amount: bal.balance }];
     closeSheet(); save(`${+m.slice(5)}월 월말 자산에 반영했어요`);
   }
+  const isFxAcct = (id) => OM.fxBase(OM.acctBase(S, id, todayStr()) || (S.openings || []).find((o) => o.assetId === id));
   function openStart() {
     const myStart = (S.start || {})[me()] || todayStr();
-    const accs = accounts().filter((a) => !a.redacted && canEdit(a.owner));
+    const accs = accounts().filter((a) => !a.redacted && canEdit(a.owner) && !isFxAcct(a.id));
     const vals = {}; accs.forEach((a) => { const o = (S.openings || []).find((x) => x.assetId === a.id); vals[a.id] = o ? o.amount : null; });
     const cards = {}; (S.cards || []).filter((c) => !c.redacted && canEdit(c.owner)).forEach((c) => (cards[c.id] = c.startBill ? c.startBill.amount : null));
     draft = { kind: "start", date: myStart, vals, cards, newAccs: [] }; sheet(startSheet());
   }
   function startSheet() {
-    const d = draft; const accs = accounts().filter((a) => !a.redacted && canEdit(a.owner));
+    const d = draft; const accs = accounts().filter((a) => !a.redacted && canEdit(a.owner) && !isFxAcct(a.id));
     const myCards = (S.cards || []).filter((c) => !c.redacted && canEdit(c.owner));
     const inp = (id, v) => `<input id="${id}" class="money" inputmode="numeric" value="${v != null ? v.toLocaleString("ko-KR") : ""}" placeholder="0">`;
     return `<h2>시작 설정<button data-act="close" aria-label="닫기">✕</button></h2>
@@ -9707,7 +9811,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   function itemRow(x) {
     if (x.auto) { const c = x.card; return `<button class="list-item arow7" data-card="${esc(c.id)}"><span class="arow">${instDot(OM.instOf(S, c.inst || OM.ISSUER_INST[c.issuer]))}<span class="mid"><b>${esc(cardName(c))}</b>${x.credit ? `<small>더 낸 카드값 · 다음 청구에서 빠져요</small>` : x.instRemain ? `<small>할부 ${won(x.instRemain)} 포함</small>` : c.redacted ? `<small>금액만 공개</small>` : ""}</span></span><span class="amt">${x.value && !x.credit ? "-" : ""}${won(x.value)}${visBadge(c.vis, c.owner)}</span></button>`; }
     const a = x.a; const ins = a.redacted ? null : OM.instOf(S, a.inst);
-    const sub = a.redacted ? "금액만 공개" : x.source === "snap" ? `${+String(x.month).slice(5)}월 말 기록` : "";
+    const sub = a.redacted ? "금액만 공개" : x.source === "snap" ? `${+String(x.month).slice(5)}월 말 기록` : x.fx ? esc(OM.fmtFx(x.fx.units, x.fx.ccy)) : "";
     return `<button class="list-item arow7 ${a.redacted ? "locked" : ""}" data-item="${esc(a.id)}"><span class="arow">${a.redacted ? `<span class="idot none">${I("coins")}</span>` : ins ? instDot(ins) : `<span class="idot none">${I((OM.regTypeOf(a) || {}).icon || "wallet")}</span>`}<span class="mid"><b>${a.redacted ? "비공개 항목" : esc(a.name || "")}</b>${(() => { const who = (ui.assetTab || "전체") === "전체" && a.owner !== "공동" && !String(a.name || "").includes(nm(a.owner)) ? `<span class="tw ${esc(a.owner)}">${esc(nm(a.owner))}</span>` : ""; return who || sub ? `<small>${who}${who && sub ? " · " : ""}${sub}</small>` : ""; })()}</span></span><span class="amt">${x.kind === "부채" ? "-" : ""}${won(x.value)}${a.redacted ? "" : visBadge(a.vis, a.owner)}</span></button>`;
   }
   function assetStatus() {
@@ -9836,16 +9940,31 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       ${T.inst && T.inst.length ? `<div class="f"><label>금융기관</label>${instSelect("rinst", d.inst || "", T.inst)}</div>` : ""}
       <div class="f"><label>${T.kind === "부채" ? "대출 이름" : "별명"}</label><input id="rname" value="${esc(d.name || "")}" placeholder="${T.kind === "부채" ? "예: 신용대출" : T.key === "cash" ? "예: 지갑 현금" : "예: 월급 통장"}" maxlength="20"></div>
       ${T.cats ? `<div class="f"><label>종류</label><div class="chips wrap">${T.cats.map((c) => `<button class="chip ${(d.category || T.cat) === c ? "on" : ""}" data-rcat="${esc(c)}">${esc(c === "기타부채" ? "기타 부채" : c)}</button>`).join("")}</div></div>` : ""}
-      <div class="f two"><div><label>${esc(vl)}</label><input id="ramt" class="money" inputmode="numeric" value="${esc(d.amtTxt || "")}" placeholder="0"></div><div><label>기준일</label><input id="rdate" type="date" value="${esc(d.date)}"></div></div>
+      ${T.key === "fx" ? ccySelect("rccy", d.ccy) : ""}
+      <div class="f two"><div>${T.key === "fx" ? `<label for="rfcy">지금 잔액 <small class="muted">(${esc(ccyUnit(d.ccy))})</small></label><input id="rfcy" class="fmoney" data-ccy="${esc(d.ccy || "USD")}" inputmode="decimal" autocomplete="off" value="${esc(d.fcyTxt || "")}" placeholder="0"><div class="fxhint" id="rfxH">${fxHint(d.ccy || "USD", fnum(d.fcyTxt), d.date)}</div>` : `<label>${esc(vl)}</label><input id="ramt" class="money" inputmode="numeric" value="${esc(d.amtTxt || "")}" placeholder="0">`}</div><div><label>기준일</label><input id="rdate" type="date" value="${esc(d.date)}"></div></div>
       ${matOkFor(T.kind, d.category || T.cat, T.key) ? matFields(d.mat) : ""}
       <div class="f"><label>누구 것인가요</label><div class="chips wrap">${owners.map((k) => `<button class="chip ${k} ${d.owner === k ? "on" : ""}" data-rown="${k}">${esc(k === me() ? "나" : k === "공동" ? "공동" : nm(k) + " (배우자)")}</button>`).join("")}</div></div>
       ${d.owner === me() ? `<div class="f"><label>배우자에게 보이는 범위</label><div class="chips wrap">${OM.VIS.map((v) => `<button class="chip ${d.vis === v ? "on" : ""}" data-rvis="${v}">${I(VIS_IC[v][0])} ${OM.VIS_LABEL[v]}</button>`).join("")}</div></div>
         ${T.key === "bank" ? `<label class="checkrow"><input type="checkbox" id="rallow" ${d.purpose === "용돈" ? "checked" : ""}> 내 용돈 통장이에요 (기본 나만 보기)</label>` : ""}` : d.owner === "공동" ? `<p class="note keep">${I("users-round")} 공동 명의는 항상 둘 다 봐요.</p>` : `<p class="note keep">${I("users-round")} 관리를 맡아 ${esc(nm(d.owner))}님 명의로 등록해요. 둘 다 보고, 공개 범위는 ${esc(nm(d.owner))}님만 바꿀 수 있어요.</p>`}
       <div id="err" class="warn">${esc(d.err || "")}</div>
       <button class="btn" data-act="regSave">저장</button>
-      <p class="note keep">${T.kind === "부채" ? "원금 상환을 기록하면 남은 원금이 저절로 줄어요. 카드값·할부는 카드에서 자동으로 세니 여기 넣지 않아요." : T.valueLabel ? "평가금액이 바뀌면 항목을 눌러 '잔액 맞추기'로 고쳐요." : "지금 잔액만 넣으면 이후 거래에 따라 잔액이 저절로 바뀌어요."}</p>`;
+      <p class="note keep">${T.kind === "부채" ? "원금 상환을 기록하면 남은 원금이 저절로 줄어요. 카드값·할부는 카드에서 자동으로 세니 여기 넣지 않아요." : T.key === "fx" ? "원화 금액은 한국은행이 고시하는 매매기준율로 날마다 저절로 바뀌어요." : T.valueLabel ? "평가금액이 바뀌면 항목을 눌러 '잔액 맞추기'로 고쳐요." : "지금 잔액만 넣으면 이후 거래에 따라 잔액이 저절로 바뀌어요."}</p>`;
   }
-  function readReg() { const d = draft; if (!$("#rname")) return; d.mat = matFromDom(d.mat); d.name = $("#rname").value; d.amtTxt = $("#ramt").value; d.date = $("#rdate").value || todayStr(); if ($("#rinst")) d.inst = $("#rinst").value; if ($("#rallow")) d.purpose = $("#rallow").checked ? "용돈" : ""; }
+  // v0.9.4 외화 입력 도우미
+  const fnum = (s) => { const x = String(s == null ? "" : s).replace(/[^\d.]/g, ""); return x === "" || x === "." ? null : parseFloat(x); };
+  const fxTxt = (v, ccy) => (v == null ? "" : v.toLocaleString("en-US", { maximumFractionDigits: OM.CCY[ccy][2] }));
+  const ccyUnit = (c) => (OM.CCY[c || "USD"] || ["", ""])[1];
+  const ccySelect = (id, cur) => `<div class="f"><label for="${id}">통화</label><select id="${id}">${Object.keys(OM.CCY).map((c) => `<option value="${c}" ${(cur || "USD") === c ? "selected" : ""}>${esc(OM.CCY[c][0])} (${c})</option>`).join("")}</select></div>`;
+  const fxDay = (d) => `${+d.slice(5, 7)}.${+d.slice(8)}`;
+  function fxHint(ccy, v, date) { const r = OM.rateAt(ccy, date || todayStr()); if (!r) return "고시환율을 받는 중이에요"; return `${v ? `<b>약 ${wonE(OM.toWon(v, r))}</b> · ` : ""}${fxDay(r.date)} 고시 ${esc(OM.fxRateText(ccy, r))}`; }
+  // 입력 중: 쉼표를 넣되 소수점은 그대로
+  function fmoneyFmt(t) {
+    const dec = (OM.CCY[t.dataset.ccy] || [0, 0, 2])[2]; const pos = t.value.length - t.selectionStart;
+    let s = t.value.replace(/[^\d.]/g, ""); const i = s.indexOf("."); let ip = i < 0 ? s : s.slice(0, i), fp = i < 0 || !dec ? null : s.slice(i + 1).replace(/\./g, "").slice(0, dec);
+    ip = ip.replace(/^0+(?=\d)/, "").slice(0, 13).replace(/\B(?=(\d{3})+$)/g, ","); t.value = (fp != null && !ip ? "0" : ip) + (fp != null ? "." + fp : "");
+    try { const p = Math.max(0, t.value.length - pos); t.setSelectionRange(p, p); } catch (x) {}
+  }
+  function readReg() { const d = draft; if (!$("#rname")) return; d.mat = matFromDom(d.mat); d.name = $("#rname").value; if ($("#ramt")) d.amtTxt = $("#ramt").value; if ($("#rfcy")) { d.fcyTxt = $("#rfcy").value; d.ccy = $("#rccy").value; } d.date = $("#rdate").value || todayStr(); if ($("#rinst")) d.inst = $("#rinst").value; if ($("#rallow")) d.purpose = $("#rallow").checked ? "용돈" : ""; }
   function regSave() {
     readReg(); const d = draft;
     let id; do { id = (OM.regType(d.type).kind === "부채" ? "L" : "S") + uid().slice(0, 4).toUpperCase(); } while (S.assets.some((a) => a.id === id));
@@ -9854,11 +9973,11 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (d.owner === other() && !OM.canManage(S, me(), other())) { d.err = `${nm(other())}님 명의 등록은 관리 위임에 동의한 동안에만 할 수 있어요`; return sheet(regSheet(), { keep: true }); }
     const T0 = OM.regType(d.type); const mat = matOkFor(T0.kind, d.category || T0.cat, T0.key) ? d.mat : null;
     if (mat) { const me_ = OM.matError(mat); if (me_) { d.err = me_; return sheet(regSheet(), { keep: true }); } }
-    const r = OM.registerItem(S, { type: d.type, name: d.name, inst: d.inst, owner: d.owner, vis, amount: amt == null ? NaN : amt, date: d.date, purpose: d.owner === me() ? d.purpose : "", category: d.category }, me(), id);
+    const r = OM.registerItem(S, { type: d.type, name: d.name, inst: d.inst, owner: d.owner, vis, amount: amt == null ? NaN : amt, ...(d.type === "fx" ? { ccy: d.ccy || "USD", fcy: fnum(d.fcyTxt) } : {}), date: d.date, purpose: d.owner === me() ? d.purpose : "", category: d.category }, me(), id);
     if (!r.ok) { d.err = r.why; return sheet(regSheet(), { keep: true }); }
     if (mat) r.state.assets = r.state.assets.map((a) => (a.id === id ? { ...a, mat } : a));
     S.assets = r.state.assets; S.openings = r.state.openings;
-    d.saved.push(`${OM.regType(d.type).label} · ${d.name.trim()} ${won(amt)}`); d.lastType = d.type; d.done = true; d.err = "";
+    d.saved.push(`${OM.regType(d.type).label} · ${d.name.trim()} ${r.row.ccy ? OM.fmtFx(fnum(d.fcyTxt), r.row.ccy) : won(amt)}`); d.lastType = d.type; d.done = true; d.err = "";
     save("등록했어요 · 거래에서 바로 고를 수 있어요");
     sheet(regSheet());
   }
@@ -9923,13 +10042,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const isAc = !debt && ACCT_CATS.includes(a.category);
     const ex = isAc && v.source === "calc" ? OM.expectedBalance(S, a.id, t0, monthEnd(t0.slice(0, 7))) : null;
     const txs = OM.txOf(S, a.id);
-    const recent = txs.slice(0, 5).map((t) => { const dl = OM.txDelta(S, t, a.id); return `<button class="list-item tx7" data-tx="${esc(t.id)}"><span class="mid"><b>${esc(t.merchant || t.memo || catLabel(t.category || "") || OM.subLabel(t) || t.type)}</b><small>${+t.date.slice(5, 7)}.${+t.date.slice(8)} · ${esc(OM.subLabel(t) || t.type)}</small></span><span class="amt ${dl > 0 ? "pos" : ""}">${dl > 0 ? "+" : dl < 0 ? "−" : ""}${wonE(Math.abs(dl))}</span></button>`; }).join("");
+    const recent = txs.slice(0, 5).map((t) => { const dl = OM.txDelta(S, t, a.id); const df = v.fx && dl ? OM.fxFlow(t, a.id, v.fx.ccy, dl) : null; return `<button class="list-item tx7" data-tx="${esc(t.id)}"><span class="mid"><b>${esc(t.merchant || t.memo || catLabel(t.category || "") || OM.subLabel(t) || t.type)}</b><small>${+t.date.slice(5, 7)}.${+t.date.slice(8)} · ${esc(OM.subLabel(t) || t.type)}</small></span><span class="amt ${dl > 0 ? "pos" : ""}">${dl > 0 ? "+" : dl < 0 ? "−" : ""}${df != null ? `${esc(OM.fmtFx(Math.abs(df), v.fx.ccy))}<small class="fxsub">${wonE(Math.abs(dl))}</small>` : wonE(Math.abs(dl))}</span></button>`; }).join("");
     // v0.8.3 조회 우선: 현재 잔액 → 만기 → 최근 거래 → 잔액 변경 이력. 정보 수정·잔액 조정은 오른쪽 위 관리(⚙)에서
     const flowBtns = ro || a.category === "주택" ? "" : debt ? `<div class="btns2"><button class="btn sub" data-act="itemRepay">${I("arrow-left-right")} 상환 기록</button></div>`
       : `<div class="btns2"><button class="btn sub" data-act="itemIn">${I("plus")} 입금 기록</button><button class="btn sub" data-act="itemOut">${I("arrow-left-right")} 이체 기록</button></div>`;
     return `<h2><span class="sht">${esc(a.name || "항목")} ${visBadge(a.vis, a.owner)}</span><span class="sht">${ro ? "" : `<button data-act="itemManage" aria-label="관리: 정보 수정·${esc(OM.ADJ_LABEL[OM.adjKind(a)])}">${I("settings")}</button>`}<button data-act="close" aria-label="닫기">✕</button></span></h2>
-      <div class="ibig"><small>${debt ? "남은 금액" : T.valueLabel || "현재 잔액"}</small><b>${v.source === "none" ? "-" : wonE(v.value)}</b>
-        ${infoTip("계산 근거", v.source === "calc" ? `${esc(String(v.from || "").replace(/-/g, "."))} ${v.adjusted ? "조정한 금액" : "기준 잔액"}에 그 뒤 거래를 더하고 뺀 금액이에요.` : v.source === "snap" ? `${+String(v.month).slice(5)}월 말에 적은 금액 그대로예요.` : esc(v.why || "아직 잔액이 없어요."))}</div>
+      <div class="ibig"><small>${debt ? "남은 금액" : v.fx ? "현재 잔액" : T.valueLabel || "현재 잔액"}</small><b>${v.source === "none" ? "-" : v.fx ? esc(OM.fmtFx(v.fx.units, v.fx.ccy)) : wonE(v.value)}</b>
+        ${v.fx ? `<div class="fxline"><b>${wonE(v.value)}</b><span>${fxDay(v.fx.rate.date)} 고시 ${esc(OM.fxRateText(v.fx.ccy, v.fx.rate))}</span></div>` : ""}
+        ${infoTip("계산 근거", v.fx ? `${esc(String(v.from || "").replace(/-/g, "."))} ${v.adjusted ? "맞춘 잔액" : "기준 잔액"}에 그 뒤 거래를 외화로 더하고 뺀 뒤, 한국은행 매매기준율로 원화를 계산해요. 주말·공휴일은 마지막 고시환율을 써요. 실제 환전할 때는 은행 수수료만큼 달라요.` : v.source === "calc" ? `${esc(String(v.from || "").replace(/-/g, "."))} ${v.adjusted ? "조정한 금액" : "기준 잔액"}에 그 뒤 거래를 더하고 뺀 금액이에요.` : v.source === "snap" ? `${+String(v.month).slice(5)}월 말에 적은 금액 그대로예요.` : esc(v.why || "아직 잔액이 없어요."))}</div>
+      ${a.category === "외화" && !v.fx && !ro ? `<button class="softrow" data-act="adjOpen">${I("globe")}<span><b>통화와 외화 잔액 정하기</b><small>한 번 적으면 원화는 고시환율로 저절로 바뀌어요</small></span>${I("chevron-right")}</button>` : ""}
       ${matBox(a)}
       ${ex && (ex.outgoing || ex.incoming) ? `<div class="kv"><span>카드대금·고정비·예정 반영 예상 잔액(이번 달)</span><b>${wonE(ex.expected)}</b></div>` : ""}
       <div class="f"><label>최근 거래${txs.length ? ` <small class="muted">${txs.length}건</small>` : ""}</label>${recent || `<div class="muted">거래 내역 없음</div>`}
@@ -9945,7 +10066,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const row = (h) => { const b = h.kind === "adj" ? (S.balanceAdj || []).find((x) => x.assetId === a.id && x.date === h.date && (x.at || "") === (h.at || "") && x.amount === h.amount) : null;
       const can = b && !ro && !OM.adjLocked(b);
       const diff = b && b.diff != null ? ` <small class="${b.diff >= 0 ? "pos" : ""}">${b.diff >= 0 ? "+" : "−"}${wonE(Math.abs(b.diff))}</small>` : "";
-      const inner = `<span class="hl"><small>${esc(h.date.replace(/-/g, "."))}</small>${h.kind === "base" ? "기준 잔액" : esc(h.memo || L)}</span><b>${wonE(h.amount)}${diff}</b>`;
+      const inner = `<span class="hl"><small>${esc(h.date.replace(/-/g, "."))}</small>${h.kind === "base" ? "기준 잔액" : esc(h.memo || L)}</span><b>${h.ccy ? `${esc(OM.fmtFx(h.fcy, h.ccy))} <small class="muted">${wonE(h.amount)}</small>` : wonE(h.amount) + diff}</b>`;
       return can ? `<button class="kv kvbtn" data-act="adjOpen" data-id="${esc(b.id)}" aria-label="이 기록 정정">${inner}</button>` : `<div class="kv">${inner}</div>`; };
     const head = hist.slice(0, 3).map(row).join(""), rest = hist.slice(3).map(row).join("");
     return `<div class="f"><label>${esc(L === "잔액 조정" ? "잔액" : L.replace(/ (변경|조정)$/, ""))} 변경 이력</label>${head}${rest ? `<details class="more"><summary>${hist.length - 3}건 더 보기</summary>${rest}</details>` : ""}</div>`;
@@ -9965,32 +10086,41 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (b && OM.adjLocked(b)) return toast("주택 취득 기록에서 만든 조정이라 여기서 고칠 수 없어요");
     if (!canEdit(a.owner) && !OM.canManage(S, me(), a.owner, a)) return toast(`${nm(a.owner)}님 항목은 ${nm(a.owner)}님만 고칠 수 있어요`);
     draft = { kind: "adj", a, editId: b ? b.id : null, date: b ? b.date : todayStr(), amtTxt: b ? b.amount.toLocaleString("ko-KR") : "", reason: b ? b.memo || "" : "", confirm: false, delArm: false };
+    if (a.category === "외화" || isFxAcct(a.id)) {      // v0.9.4 외화는 그 통화 단위로 맞춤
+      const cur = OM.acctBase(S, a.id, todayStr()); draft.fx = true; draft.ccyLock = OM.fxBase(cur); draft.ccy = b && b.ccy ? b.ccy : draft.ccyLock ? cur.ccy : a.ccy || "USD";
+      draft.fcyTxt = b && b.ccy ? fxTxt(b.fcy, b.ccy) : ""; if (!draft.ccyLock && !draft.reason) draft.reason = "통화·외화 잔액 정함";
+    }
     sheet(adjSheet(), { swap: "fwd" });
   }
   function adjCalc() {
-    const d = draft; return OM.adjPreview(S, d.a, { date: d.date, amount: num(d.amtTxt), reason: d.reason, editId: d.editId, today: todayStr() });
+    const d = draft; return OM.adjPreview(S, d.a, { date: d.date, amount: num(d.amtTxt), ...(d.fx ? { ccy: d.ccy, fcy: fnum(d.fcyTxt) } : {}), reason: d.reason, editId: d.editId, today: todayStr() });
   }
+  const adjCalcT = (d, p) => (d.fx && p.fcalc != null ? esc(OM.fmtFx(p.fcalc, d.ccy)) : p.calc == null ? "-" : wonE(p.calc));
+  const adjDiffT = (d, p) => (d.fx ? (p.fdiff == null ? "-" : (p.fdiff >= 0 ? "+" : "−") + esc(OM.fmtFx(Math.abs(p.fdiff), d.ccy))) : p.diff == null ? "-" : (p.diff >= 0 ? "+" : "−") + wonE(Math.abs(p.diff)));
   function adjSheet() {
     const d = draft, a = d.a; const k = OM.adjKind(a); const L = OM.ADJ_LABEL[k]; const p = adjCalc();
     const unit = k === "원금" ? "남은 원금" : k === "시세" ? "시세" : k === "평가금액" ? "평가금액" : "잔액";
     return `<h2><span class="sht"><button class="sback" data-act="itemBack" aria-label="항목 화면으로">${I("chevron-left")}</button>${esc(L)}${d.editId ? " 정정" : ""}</span><button data-act="close" aria-label="닫기">✕</button></h2>
       <p class="note">${esc(a.name || "")} · 거래를 고치지 않고 ${esc(unit)}만 바꿔요. 수입·지출 통계에는 들어가지 않아요.</p>
       <div class="f"><label for="adjDate">변경 기준일</label><input id="adjDate" type="date" class="dateinp" max="${todayStr()}" value="${esc(d.date)}"></div>
-      <div class="kv"><span>현재 계산 ${esc(unit)} <small class="muted">${d.date === todayStr() ? "지금" : "그날 마지막"}</small></span><b id="adjCalcV">${p.calc == null ? "-" : wonE(p.calc)}</b></div>
-      <div class="f"><label for="adjAmt">변경할 실제 ${esc(unit)}</label><input id="adjAmt" class="money" inputmode="numeric" placeholder="원" value="${esc(d.amtTxt)}"></div>
-      <div class="kv"><span>조정 차액</span><b id="adjDiffV">${p.diff == null ? "-" : (p.diff >= 0 ? "+" : "−") + wonE(Math.abs(p.diff))}</b></div>
+      ${d.fx && !d.ccyLock ? ccySelect("adjCcy", d.ccy) : ""}
+      <div class="kv"><span>현재 계산 ${esc(unit)} <small class="muted">${d.date === todayStr() ? "지금" : "그날 마지막"}</small></span><b id="adjCalcV">${adjCalcT(d, p)}</b></div>
+      ${d.fx ? `<div class="f"><label for="adjFcy">변경할 실제 잔액 <small class="muted" id="adjFcyU">(${esc(ccyUnit(d.ccy))})</small></label><input id="adjFcy" class="fmoney" data-ccy="${esc(d.ccy)}" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(d.fcyTxt)}"><div class="fxhint" id="adjFxH">${fxHint(d.ccy, fnum(d.fcyTxt), d.date)}</div></div>`
+        : `<div class="f"><label for="adjAmt">변경할 실제 ${esc(unit)}</label><input id="adjAmt" class="money" inputmode="numeric" placeholder="원" value="${esc(d.amtTxt)}"></div>`}
+      <div class="kv"><span>조정 차액</span><b id="adjDiffV">${adjDiffT(d, p)}</b></div>
       <div class="f"><label for="adjWhy">조정 사유</label><div class="chips wrap">${OM.ADJ_REASONS[k].map((r) => `<button class="chip ${d.reason === r ? "on" : ""}" data-act="adjWhyChip" data-v="${esc(r)}">${esc(r)}</button>`).join("")}</div>
         <input id="adjWhy" maxlength="30" placeholder="사유를 적어 주세요" value="${esc(d.reason)}"></div>
       <div id="err" class="warn" style="font-size:12.5px;min-height:16px"></div>
       <button class="btn" data-act="adjSave2">${d.confirm ? "확인: 한 번 더 누르면 저장돼요" : d.editId ? "정정 내용 확인" : "조정 내용 확인"}</button>
       ${d.editId ? `<button class="btn danger" data-act="adjDel">${d.delArm ? "한 번 더 누르면 이 조정이 취소돼요" : "이 조정 취소"}</button>` : ""}`;
   }
-  function adjRead() { const d = draft; if (!d || d.kind !== "adj" || !$("#adjDate")) return; d.date = $("#adjDate").value; d.amtTxt = $("#adjAmt").value; d.reason = $("#adjWhy").value; }
+  function adjRead() { const d = draft; if (!d || d.kind !== "adj" || !$("#adjDate")) return; d.date = $("#adjDate").value; if ($("#adjAmt")) d.amtTxt = $("#adjAmt").value; if ($("#adjFcy")) d.fcyTxt = $("#adjFcy").value; if ($("#adjCcy")) d.ccy = $("#adjCcy").value; d.reason = $("#adjWhy").value; }
   function adjLive() {
     const d = draft; if (!d || d.kind !== "adj") return; adjRead(); d.confirm = false;
     const p = adjCalc(); const c = $("#adjCalcV"), f = $("#adjDiffV"), b = $('[data-act="adjSave2"]'), e = $("#err");
-    if (c) c.textContent = p.calc == null ? "-" : wonE(p.calc);
-    if (f) f.textContent = p.diff == null ? "-" : (p.diff >= 0 ? "+" : "−") + wonE(Math.abs(p.diff));
+    if (c) c.innerHTML = adjCalcT(d, p);
+    if (f) f.innerHTML = adjDiffT(d, p);
+    if (d.fx && $("#adjFxH")) { $("#adjFxH").innerHTML = fxHint(d.ccy, fnum(d.fcyTxt), d.date); $("#adjFcy").dataset.ccy = d.ccy; $("#adjFcyU").textContent = `(${ccyUnit(d.ccy)})`; }
     if (b) b.textContent = d.editId ? "정정 내용 확인" : "조정 내용 확인"; if (e) e.textContent = "";
   }
   // 저장 전 확인 절차: 첫 누름은 기준일·계산 금액·실제 금액·차액을 보여 주고, 두 번째 누름에 저장
@@ -9998,9 +10128,10 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const d = draft; adjRead(); const p = adjCalc(); const e = $("#err");
     if (p.err) { d.confirm = false; if (e) e.textContent = p.err; return; }
     if (!d.confirm) { d.confirm = true; const b = $('[data-act="adjSave2"]'); if (b) b.textContent = "확인: 한 번 더 누르면 저장돼요";
-      if (e) e.textContent = `${d.date.replace(/-/g, ".")} 기준 ${p.calc == null ? "계산 금액 없음" : wonE(p.calc)} → ${wonE(num(d.amtTxt))}${p.diff == null ? "" : ` (${p.diff >= 0 ? "+" : "−"}${wonE(Math.abs(p.diff))})`}`; return; }
-    const a = d.a; const rec = OM.adjRecord(a, { id: d.editId || uid(), date: d.date, amount: num(d.amtTxt), reason: d.reason, calc: p.calc, diff: p.diff, today: todayStr() }, me(), stamp());
+      if (e) e.textContent = `${d.date.replace(/-/g, ".")} 기준 ${d.fx ? `${p.fcalc == null ? "" : OM.fmtFx(p.fcalc, d.ccy) + " → "}${OM.fmtFx(fnum(d.fcyTxt), d.ccy)} · 약 ${wonE(p.amount)}` : `${p.calc == null ? "계산 금액 없음" : wonE(p.calc)} → ${wonE(num(d.amtTxt))}`}${d.fx ? "" : p.diff == null ? "" : ` (${p.diff >= 0 ? "+" : "−"}${wonE(Math.abs(p.diff))})`}`; return; }
+    const a = d.a; const rec = OM.adjRecord(a, { id: d.editId || uid(), date: d.date, amount: d.fx ? p.amount : num(d.amtTxt), ...(d.fx ? { ccy: d.ccy, fcy: fnum(d.fcyTxt), fxRate: p.rate.rate } : {}), reason: d.reason, calc: p.calc, diff: p.diff, today: todayStr() }, me(), stamp());
     S.balanceAdj = d.editId ? (S.balanceAdj || []).map((x) => (x.id === d.editId ? { ...x, ...rec } : x)) : [...(S.balanceAdj || []), rec];
+    if (d.fx && a.ccy !== d.ccy) S.assets = S.assets.map((x) => (x.id === a.id ? { ...x, ccy: d.ccy } : x));
     const L = OM.ADJ_LABEL[OM.adjKind(a)];
     closeSheet(); save(d.editId ? `${L}을 정정했어요 · 거래는 그대로예요` : `${L}을 저장했어요 · 이력에 남아요`);
   }
@@ -10080,7 +10211,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (ds.rtype && ds.fin && ui.finSetup) { if (ds.rtype === "card") return openCard(null); if (ds.rtype === "loan") return openReg("loan"); return openReg(ds.rtype); }
     if (ds.rtype) { if (draft && draft.kind === "reg") readReg(); if (ds.rtype === "card") { closeSheet(); return openCard(null); }
       if (ds.rtype === "house") { closeSheet(); ui.assetMain = "house"; go("assets"); return openHouse(null, "보유"); }
-      draft.type = ds.rtype; draft.category = null; draft.done = false; draft.err = ""; draft.name = ""; draft.amtTxt = ""; return sheet(regSheet(), { swap: "fwd" }); }
+      draft.type = ds.rtype; draft.category = null; draft.done = false; draft.err = ""; draft.name = ""; draft.amtTxt = ""; draft.fcyTxt = ""; return sheet(regSheet(), { swap: "fwd" }); }
     if (ds.catsug) { const r = OM.addCat(S, me(), { name: ds.catsug, kind: "지출", icon: ds.icon || "tag", color: OM.CAT_COLORS[(OM.catList(S, me(), "지출", { all: true }).length) % 9] }, "shared"); if (jointRO()) return roToast(); return catApply(r, `'${ds.catsug}' 분류를 추가했어요`); }
     if (ds.rcat) { readReg(); draft.category = ds.rcat; return sheet(regSheet()); }
     if (ds.rown) { readReg(); draft.owner = ds.rown; return sheet(regSheet()); }
@@ -10426,11 +10557,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       const pos = t.value.length - t.selectionStart; const n = num(t.value);
       t.value = n == null ? "" : n.toLocaleString("ko-KR"); try { const p = Math.max(0, t.value.length - pos); t.setSelectionRange(p, p); } catch (x) {}
       const h = t.nextElementSibling; if (h && h.classList.contains("amount-hint")) h.textContent = n == null ? (t.id === "amt" ? "원 단위로 입력" : "") : korWon(n) + (n > OM.MAX_WON ? " · 너무 커요" : "");
-      if (t.id === "amt") refreshWarn();
+      if (t.id === "amt") { fxLive(t); refreshWarn(); }
       wonHint(t);
       if (t.id === "adjAmt") adjLive();
       return;
     }
+    if (t.classList.contains("fmoney")) { fmoneyFmt(t); if (t.dataset.fcy) return fxLive(t); if (t.id === "adjFcy") return adjLive(); if (t.id === "rfcy") $("#rfxH").innerHTML = fxHint($("#rccy").value, fnum(t.value), $("#rdate").value); return; }
+    if (t.id === "rdate" && $("#rfxH")) { $("#rfxH").innerHTML = fxHint($("#rccy").value, fnum($("#rfcy").value), t.value); return; }
     if ((t.id === "adjDate" || t.id === "adjWhy") && draft && draft.kind === "adj") { if (t.id === "adjWhy") document.querySelectorAll('[data-act="adjWhyChip"]').forEach((x) => x.classList.toggle("on", x.dataset.v === t.value)); return adjLive(); }
     if (t.id === "merchant" && draft) { draft.merchant = t.value; $("#sug").innerHTML = sugHTML(OM.merchantSuggest(S, draft.merchant, 6)); hydrate($("#sug")); }
   });
@@ -10460,6 +10593,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (t.id === "impTotal" && ui.imp) { ui.imp.total = num(t.value); ui.keepScroll = true; return render(); }
     if (t.id === "impCard" && ui.imp) { ui.imp = null; ui.keepScroll = true; return render(); }
     if (t.id === "typeMore" && t.value) { readDraft(); draft.type = t.value; sheet(txSheet()); return; }
+    if (t.id === "rccy") { const f = $("#rfcy"); f.dataset.ccy = t.value; fmoneyFmt(f); readReg(); return sheet(regSheet(), { keep: true }); }
+    if (t.id === "adjCcy") { const f = $("#adjFcy"); f.dataset.ccy = t.value; fmoneyFmt(f); return adjLive(); }
+    if (t.id === "date" && $("input[data-fcy]")) { fxLive(t); readDraft(); sheet(txSheet(), { keep: true }); return; }
     if (t.id === "assetSel" || t.id === "date") { refreshWarn(); return; }
     if (t.id === "histChecked") { S.giftCfg = { ...(S.giftCfg || {}), historyChecked: t.checked }; ui.keepScroll = true; return save(t.checked ? "확인 표시를 했어요" : "확인 표시를 풀었어요"); }
     if (draft && draft.kind === "move" && (t.dataset.use !== undefined || ["m_from", "m_amt", "m_date"].includes(t.id))) { refreshReview(); return; }
@@ -10779,20 +10915,41 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       .on("postgres_changes", { event: "*", schema: "public", table: "bb_rows", filter: "household_id=eq." + st.hh }, (p) => onRemote("bb_rows", p))
       .on("postgres_changes", { event: "*", schema: "public", table: "bb_redacted", filter: "household_id=eq." + st.hh }, (p) => onRemote("bb_redacted", p))
       .subscribe((s) => { if (s === "SUBSCRIBED") resync(); });
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { refreshInfo(); resync(); } else flush(); });
-    window.addEventListener("online", () => { flush(); resync(); });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { refreshInfo(); resync(); loadFx(); } else flush(); });
+    window.addEventListener("online", () => { flush(); resync(); loadFx(); });
     window.BBCloud = { accountCard, get me() { return st.me; }, flush, status: () => st.status };
+    try { fxApply(JSON.parse(localStorage.getItem("bb.fx") || "null")); } catch (e) {}
     // 앱 시작
     $("#app").innerHTML = "";
     const code = document.getElementById("bb-app-src").textContent;
     const s = document.createElement("script"); s.textContent = code; document.body.appendChild(s);
     const dot = document.createElement("div"); dot.id = "bbsync"; document.body.appendChild(dot);
-    st.started = true; setStatus("ok");
+    st.started = true; setStatus("ok"); loadFx();
     if (local || !st.rows.size) onLocalSave(localStorage.getItem(KEY));    // 새 가구 기본값·밀린 변경 올리기
   }
   function setBase() {
     st.baseFull = new Map([...st.rows].filter(([, r]) => r.vis === "all" || r.owner === st.me));
     st.baseRed = new Map([...st.red].filter(([, r]) => r.owner === st.me));
+  }
+  // v0.9.4 고시환율: 기기에 둔 값으로 먼저 계산 → 서버 표 읽기 → 오늘 고시가 없으면 서버 함수에 새로 받아 달라고 함(30분에 한 번)
+  let fxAsked = 0, fxSig = "";
+  function fxApply(rows, redraw) {
+    if (!rows || !rows.length || !OM.setFx) return; const sig = JSON.stringify(rows); if (sig === fxSig) return;
+    fxSig = sig; OM.setFx(rows); try { rawSet.call(localStorage, "bb.fx", sig); } catch (e) {}
+    if (redraw) fxRedraw();
+  }
+  function fxRedraw() {
+    if (typeof window.__omReload !== "function") return;
+    if (lastLocal || st.busy || document.querySelector(".sheet-bg") || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return void setTimeout(fxRedraw, 1500);   // 입력 중이면 기다림
+    window.__omReload();
+  }
+  async function fxRead() { const { data, error } = await sb.from("bb_fx_rates").select("base_date,rates").order("base_date", { ascending: false }).range(0, 499); if (error) throw error; return data; }
+  async function loadFx() {
+    try {
+      const rows = await fxRead(); fxApply(rows, true);
+      const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+      if ((!rows.length || rows[0].base_date < today) && Date.now() - fxAsked > 30 * 60e3) { fxAsked = Date.now(); const r = await sb.functions.invoke("fx-rates", { method: "POST" }); if (r.error) { fxAsked = Date.now() - 25 * 60e3; return; } if (r.data && !r.data.skipped) fxApply(await fxRead(), true); }
+    } catch (e) {}      // 환율을 못 받아도 마지막에 받은 값으로 계속 씀
   }
   async function refreshInfo() { try { const r = await sb.rpc("bb_me"); if (!r.error && r.data) st.info = r.data; } catch (e) {} }
 
