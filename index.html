@@ -1496,6 +1496,9 @@ div.goalbtn:first-of-type{border-top:0}div.list-item:active{opacity:1}
 @media (max-width:359px){.wgrid>.wphoto{width:calc(50% - 4px);justify-self:center}}
 html[data-ts="l"] .wgrid>.wphoto{width:calc(50% - 4px);justify-self:center}
 .hedi.full[data-k="w_photo"][data-half]>.hedx{left:calc(25% - 5px)}
+.whose{display:flex;align-items:center;justify-content:center;gap:5px;margin:2px 0 10px;font-size:13px;color:var(--f-565d68)}.whose b{color:var(--f-374151)}.whose svg,.whose i{width:15px;height:15px}
+.invc h3{display:flex;align-items:center;gap:6px}.invc h3 .link{margin-left:auto}.invr{display:flex;align-items:center;gap:12px}.invr .btn{flex:1;margin:0}.invgot{margin-top:10px;font-size:13px}.invr input{flex:1;min-width:0;text-transform:uppercase;letter-spacing:3px}.invcode{letter-spacing:3px;font-size:19px}
+a.mi,a.list-item{text-decoration:none;color:inherit}
 /* ============================================================ v0.10 공통 디자인 규칙(uikit)
    색은 테마 변수(--rose=강조색)만 가리키고 직접 적지 않는다. 새 화면은 아래 부품만 조합한다 */
 :root{--k-surface:#fff;--k-surface--b:#fff;--k-surface--l:#fff;--k-page:#F2F4F6;--k-page--b:#F2F4F6;--k-page--l:#F2F4F6;--k-muted:#F4F6F8;--k-muted--b:#F4F6F8;--k-muted--l:#F4F6F8;--k-text:var(--ink);--k-text--b:var(--ink--b);--k-text--l:var(--ink--l);--k-text2:#66707C;--k-text2--b:#66707C;--k-text2--l:#66707C;--k-border:#E8EBEF;--k-border--b:#E8EBEF;--k-border--l:#E8EBEF;--k-accent:var(--rose);--k-accent--b:var(--rose--b);--k-accent--l:var(--rose--l);--k-accent-dk:var(--pri-dk,var(--rose));--k-accent-dk--b:var(--pri-dk--b,var(--rose--b));--k-accent-dk--l:var(--pri-dk--l,var(--rose--l));--k-accent-bg:var(--rose-bg);--k-accent-bg--b:var(--rose-bg--b);--k-accent-bg--l:var(--rose-bg--l);--k-on:#fff;--k-danger:#B8323F;--k-danger--b:#B8323F;--k-danger--l:#B8323F;--k-focus:var(--pri-dk,var(--rose));--k-focus--b:var(--pri-dk--b,var(--rose--b));--k-focus--l:var(--pri-dk--l,var(--rose--l));
@@ -1751,8 +1754,8 @@ html:has(>body>.drawer-bg),html:has(>body>.sheet-bg){overflow:hidden}.drawer-bg,
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>#bbsync{position:fixed;left:6px;bottom:calc(6px + env(safe-area-inset-bottom));width:7px;height:7px;border-radius:50%;background:var(--b-3BB273);opacity:.55;z-index:40;pointer-events:none;transition:background .2s}#bbsync[data-s=saving]{background:var(--b-F2B33D);opacity:.8}#bbsync[data-s=fail]{background:var(--b-E5484D);opacity:1}</style>
-<style id="dk">:root{--b-22262b:#22262b;--b-3BB273:#3BB273;--b-3F6FB5:#3F6FB5;--b-5B8BD0:#5B8BD0;--b-5F8C70:#5F8C70;--b-7A2E3B:#7A2E3B;--b-7DB38A:#7DB38A;--b-7E9F87:#7E9F87;--b-7FA3D6:#7FA3D6;--b-7FB08F:#7FB08F;--b-8A8F98:#8A8F98;--b-8AA6C8:#8AA6C8;--b-8DBF97:#8DBF97;--b-8FA9CF:#8FA9CF;--b-9A9A9A:#9A9A9A;--b-C98A43:#C98A43;--b-C9B48A:#C9B48A;--b-D0647A:#D0647A;--b-D98C8C:#D98C8C;--b-D9CFC4:#D9CFC4;--b-D9DEE4:#D9DEE4;--b-DCD3C8:#DCD3C8;--b-DCE5D6:#DCE5D6;--b-DCEBFA:#DCEBFA;--b-DDE1E6:#DDE1E6;--b-E39AA6:#E39AA6;--b-E39AA8:#E39AA8;--b-E3F0E6:#E3F0E6;--b-E4EFE7:#E4EFE7;--b-E5484D:#E5484D;--b-E7E1D8:#E7E1D8;--b-E7EAEE:#E7EAEE;--b-E7EEF8:#E7EEF8;--b-E7F5EC:#E7F5EC;--b-E8A3B1:#E8A3B1;--b-E8EBEF:#E8EBEF;--b-E8F0FB:#E8F0FB;--b-E9F4EC:#E9F4EC;--b-EAF2E6:#EAF2E6;--b-ECEEF1:#ECEEF1;--b-EDF0F3:#EDF0F3;--b-EEE9F3:#EEE9F3;--b-EEF1F4:#EEF1F4;--b-EEF2F8:#EEF2F8;--b-EEF3FB:#EEF3FB;--b-EEF4EA:#EEF4EA;--b-EEF6F0:#EEF6F0;--b-EEF6F1:#EEF6F1;--b-EEF7F1:#EEF7F1;--b-EFE9E1:#EFE9E1;--b-F0A766:#F0A766;--b-F0EBE3:#F0EBE3;--b-F1ECE5:#F1ECE5;--b-F1EEE9:#F1EEE9;--b-F2B33D:#F2B33D;--b-F2F4F6:#F2F4F6;--b-F3EBDD:#F3EBDD;--b-F3EEE6:#F3EEE6;--b-F3F0EB:#F3F0EB;--b-F4EFE8:#F4EFE8;--b-F4F2EE:#F4F2EE;--b-F4F5F7:#F4F5F7;--b-F6F1EA:#F6F1EA;--b-FBE3C4:#FBE3C4;--b-FBEBD8:#FBEBD8;--b-FBEDEF:#FBEDEF;--b-FBEFEC:#FBEFEC;--b-FBF3E8:#FBF3E8;--b-FBF3F4:#FBF3F4;--b-FBF5E9:#FBF5E9;--b-FBF7F4:#FBF7F4;--b-FCEBD9:#FCEBD9;--b-FDE8EC:#FDE8EC;--b-FDE9E7:#FDE9E7;--b-FDF1F3:#FDF1F3;--b-FFF4DC:#FFF4DC;--b-FFF6EC:#FFF6EC;--b-FFF7F2:#FFF7F2;--b-FFF9FA:#FFF9FA;--b-ccc:#ccc;--b-fff:#fff;--b-rgba_201_139_149_p35:rgba(201,139,149,.35);--b-rgba_201_139_149_p45:rgba(201,139,149,.45);--b-rgba_201_86_107_p12:rgba(201,86,107,.12);--b-rgba_208_100_122_p38:rgba(208,100,122,.38);--b-rgba_242_244_246_p96:rgba(242,244,246,.96);--b-rgba_250_248_245_0:rgba(250,248,245,0);--b-rgba_250_248_245_p96:rgba(250,248,245,.96);--b-rgba_255_255_255_p82:rgba(255,255,255,.82);--b-rgba_255_255_255_p94:rgba(255,255,255,.94);--b-rgba_255_255_255_p96:rgba(255,255,255,.96);--f-000:#000;--f-1C6238:#1C6238;--f-2F6B46:#2F6B46;--f-2F6FC0:#2F6FC0;--f-2f8f5b:#2f8f5b;--f-336A4A:#336A4A;--f-3A7D4C:#3A7D4C;--f-3E4A57:#3E4A57;--f-3E8A5A:#3E8A5A;--f-3F6FB5:#3F6FB5;--f-4A4238:#4A4238;--f-5B79A8:#5B79A8;--f-5E9C76:#5E9C76;--f-5F6B78:#5F6B78;--f-5F806A:#5F806A;--f-5b544d:#5b544d;--f-66707C:#66707C;--f-6B4A00:#6B4A00;--f-6B5A80:#6B5A80;--f-6F675F:#6F675F;--f-8A6A2A:#8A6A2A;--f-8A6D3B:#8A6D3B;--f-8A8178:#8A8178;--f-8A939E:#8A939E;--f-8a7f76:#8a7f76;--f-966A1E:#966A1E;--f-9AA3AD:#9AA3AD;--f-9B1C12:#9B1C12;--f-A39A8F:#A39A8F;--f-A8641E:#A8641E;--f-B5651D:#B5651D;--f-B8495F:#B8495F;--f-B8862E:#B8862E;--f-C9566B:#C9566B;--f-C9A227:#C9A227;--f-C9CED4:#C9CED4;--f-CFC6BA:#CFC6BA;--f-fff:#fff;--l-3A7452:#3A7452;--l-A3ABB5:#A3ABB5;--l-C5CCD3:#C5CCD3;--l-C5E5D0:#C5E5D0;--l-C9CDD2:#C9CDD2;--l-CFDDEF:#CFDDEF;--l-D6E2F1:#D6E2F1;--l-DCE6DF:#DCE6DF;--l-DCE8D6:#DCE8D6;--l-DDE2E7:#DDE2E7;--l-DDE2E8:#DDE2E8;--l-E1E5EA:#E1E5EA;--l-E3A15B:#E3A15B;--l-E5DED4:#E5DED4;--l-E5E8EB:#E5E8EB;--l-E6DDD3:#E6DDD3;--l-EBD3D6:#EBD3D6;--l-ECEEF0:#ECEEF0;--l-EEF0F2:#EEF0F2;--l-EFEAE4:#EFEAE4;--l-F0C9A2:#F0C9A2;--l-F0DDB0:#F0DDB0;--l-F1DEC4:#F1DEC4;--l-F1ECE5:#F1ECE5;--l-F2D6D0:#F2D6D0;--l-F2F4F6:#F2F4F6;--l-F3C6C1:#F3C6C1;--l-F3EEE7:#F3EEE7;--l-F4F5F7:#F4F5F7;--l-eee:#eee;--l-fff:#fff;--s-49453F:#49453F;--s-4F79AA:#4F79AA;--s-8A8178:#8A8178;--s-A9BCA9:#A9BCA9;--s-D3C3AF:#D3C3AF;--s-D6C7B4:#D6C7B4;--s-D9C8B3:#D9C8B3;--s-E7DBCB:#E7DBCB;--s-EBD3A6:#EBD3A6;--s-ECEEF0:#ECEEF0;--s-F0384B:#F0384B;--s-F1ECE5:#F1ECE5;--s-FBF5EC:#FBF5EC;--s-fff:#fff}
-html[data-dark]{color-scheme:dark;--b-22262b:#4B5056;--b-3BB273:#3BB273;--b-3F6FB5:#3F6FB5;--b-5B8BD0:#5B8BD0;--b-5F8C70:#5F8C70;--b-7A2E3B:#7A2E3B;--b-7DB38A:#7DB38A;--b-7E9F87:#7E9F87;--b-7FA3D6:#7FA3D6;--b-7FB08F:#7FB08F;--b-8A8F98:#43484E;--b-8AA6C8:#8AA6C8;--b-8DBF97:#8DBF97;--b-8FA9CF:#8FA9CF;--b-9A9A9A:#43484E;--b-C98A43:#C98A43;--b-C9B48A:#C9B48A;--b-D0647A:#D0647A;--b-D98C8C:#D98C8C;--b-D9CFC4:#43484E;--b-D9DEE4:#30363E;--b-DCD3C8:#070A0E;--b-DCE5D6:#2D3824;--b-DCEBFA:#1F3347;--b-DDE1E6:#0A0E12;--b-E39AA6:#E39AA6;--b-E39AA8:#E39AA8;--b-E3F0E6:#243529;--b-E4EFE7:#26352B;--b-E5484D:#E5484D;--b-E7E1D8:#0B0E12;--b-E7EAEE:#0E1116;--b-E7EEF8:#28313D;--b-E7F5EC:#213429;--b-E8A3B1:#B1717F;--b-E8EBEF:#0F1216;--b-E8F0FB:#26303E;--b-E9F4EC:#243329;--b-EAF2E6:#293323;--b-ECEEF1:#101418;--b-EDF0F3:#111519;--b-EEE9F3:#342E3A;--b-EEF1F4:#121519;--b-EEF2F8:#2A2F37;--b-EEF3FB:#282F39;--b-EEF4EA:#2A3124;--b-EEF6F0:#273129;--b-EEF6F1:#26312B;--b-EEF7F1:#253129;--b-EFE9E1:#0E1116;--b-F0A766:#B97431;--b-F0EBE3:#0F1217;--b-F1ECE5:#101317;--b-F1EEE9:#111418;--b-F2B33D:#AD7C17;--b-F2F4F6:#13171B;--b-F3EBDD:#0F1317;--b-F3EEE6:#111418;--b-F3F0EB:#121519;--b-F4EFE8:#111519;--b-F4F2EE:#13161A;--b-F4F5F7:#14171C;--b-F6F1EA:#12161A;--b-FBE3C4:#432E0E;--b-FBEBD8:#402B0F;--b-FBEDEF:#3B292C;--b-FBEFEC:#392A27;--b-FBF3E8:#14171B;--b-FBF3F4:#342A2C;--b-FBF5E9:#15181D;--b-FBF7F4:#181B20;--b-FCEBD9:#412B10;--b-FDE8EC:#41272D;--b-FDE9E7:#412826;--b-FDF1F3:#38292C;--b-FFF4DC:#3A2B06;--b-FFF6EC:#181B1F;--b-FFF7F2:#191D21;--b-FFF9FA:#1C2024;--b-ccc:#43484E;--b-fff:#23262B;--b-rgba_201_139_149_p35:rgba(201,139,149,0.35);--b-rgba_201_139_149_p45:rgba(201,139,149,0.45);--b-rgba_201_86_107_p12:rgba(201,86,107,0.12);--b-rgba_208_100_122_p38:rgba(208,100,122,0.38);--b-rgba_242_244_246_p96:rgba(19,23,27,0.96);--b-rgba_250_248_245_0:rgba(25,28,33,0);--b-rgba_250_248_245_p96:rgba(25,28,33,0.96);--b-rgba_255_255_255_p82:rgba(35,38,43,0.82);--b-rgba_255_255_255_p94:rgba(35,38,43,0.94);--b-rgba_255_255_255_p96:rgba(35,38,43,0.96);--f-000:#EBEFF4;--f-1C6238:#89CD9D;--f-2F6B46:#8ECBA1;--f-2F6FC0:#8DBDFE;--f-2f8f5b:#76D299;--f-336A4A:#91CAA6;--f-3A7D4C:#89CE98;--f-3E4A57:#DCE0E5;--f-3E8A5A:#82CF9B;--f-3F6FB5:#90BDFE;--f-4A4238:#DDE1E6;--f-5B79A8:#9CBCEF;--f-5E9C76:#8CCCA3;--f-5F6B78:#B8BCC1;--f-5F806A:#A2C5AD;--f-5b544d:#D0D4D9;--f-66707C:#B2B6BB;--f-6B4A00:#DAB477;--f-6B5A80:#C3B1DC;--f-6F675F:#B9BDC2;--f-8A6A2A:#D8B576;--f-8A6D3B:#D5B682;--f-8A8178:#A4A7AC;--f-8A939E:#96999E;--f-8a7f76:#A4A8AD;--f-966A1E:#E1B16B;--f-9AA3AD:#868A8F;--f-9B1C12:#FE9C8D;--f-A39A8F:#8C9095;--f-A8641E:#F2A868;--f-B5651D:#F5A66B;--f-B8495F:#FD99A8;--f-B8862E:#E5B15D;--f-C9566B:#FD99A7;--f-C9A227:#D9B758;--f-C9CED4:#606367;--f-CFC6BA:#65686D;--f-fff:#fff;--l-3A7452:#558F6C;--l-A3ABB5:#4B4F56;--l-C5CCD3:#40454B;--l-C5E5D0:#30503D;--l-C9CDD2:#3F444A;--l-CFDDEF:#3B495A;--l-D6E2F1:#3D4957;--l-DCE6DF:#353A40;--l-DCE8D6:#404C3A;--l-DDE2E7:#363B41;--l-DDE2E8:#363B41;--l-E1E5EA:#35393F;--l-E3A15B:#E3A15B;--l-E5DED4:#373C42;--l-E5E8EB:#33383E;--l-E6DDD3:#383C42;--l-EBD3D6:#584144;--l-ECEEF0:#30353B;--l-EEF0F2:#30343A;--l-EFEAE4:#32363C;--l-F0C9A2:#F0C9A2;--l-F0DDB0:#534627;--l-F1DEC4:#574429;--l-F1ECE5:#31353B;--l-F2D6D0:#5B403B;--l-F2F4F6:#2E3238;--l-F3C6C1:#603D3A;--l-F3EEE7:#30343A;--l-F4F5F7:#2E3238;--l-eee:#30353A;--l-fff:#2A2E34;--s-49453F:#BDC1C6;--s-4F79AA:#709CCF;--s-8A8178:#93969B;--s-A9BCA9:#A9BCA9;--s-D3C3AF:#D3C3AF;--s-D6C7B4:#D6C7B4;--s-D9C8B3:#D9C8B3;--s-E7DBCB:#34383E;--s-EBD3A6:#EBD3A6;--s-ECEEF0:#34383E;--s-F0384B:#FD545E;--s-F1ECE5:#34383E;--s-FBF5EC:#34383E;--s-fff:#fff}
+<style id="dk">:root{--b-22262b:#22262b;--b-3BB273:#3BB273;--b-3F6FB5:#3F6FB5;--b-5B8BD0:#5B8BD0;--b-5F8C70:#5F8C70;--b-7A2E3B:#7A2E3B;--b-7DB38A:#7DB38A;--b-7E9F87:#7E9F87;--b-7FA3D6:#7FA3D6;--b-7FB08F:#7FB08F;--b-8A8F98:#8A8F98;--b-8AA6C8:#8AA6C8;--b-8DBF97:#8DBF97;--b-8FA9CF:#8FA9CF;--b-9A9A9A:#9A9A9A;--b-C98A43:#C98A43;--b-C9B48A:#C9B48A;--b-D0647A:#D0647A;--b-D98C8C:#D98C8C;--b-D9CFC4:#D9CFC4;--b-D9DEE4:#D9DEE4;--b-DCD3C8:#DCD3C8;--b-DCE5D6:#DCE5D6;--b-DCEBFA:#DCEBFA;--b-DDE1E6:#DDE1E6;--b-E39AA6:#E39AA6;--b-E39AA8:#E39AA8;--b-E3F0E6:#E3F0E6;--b-E4EFE7:#E4EFE7;--b-E5484D:#E5484D;--b-E7E1D8:#E7E1D8;--b-E7EAEE:#E7EAEE;--b-E7EEF8:#E7EEF8;--b-E7F5EC:#E7F5EC;--b-E8A3B1:#E8A3B1;--b-E8EBEF:#E8EBEF;--b-E8F0FB:#E8F0FB;--b-E9F4EC:#E9F4EC;--b-EAF2E6:#EAF2E6;--b-ECEEF1:#ECEEF1;--b-EDF0F3:#EDF0F3;--b-EEE9F3:#EEE9F3;--b-EEF1F4:#EEF1F4;--b-EEF2F8:#EEF2F8;--b-EEF3FB:#EEF3FB;--b-EEF4EA:#EEF4EA;--b-EEF6F0:#EEF6F0;--b-EEF6F1:#EEF6F1;--b-EEF7F1:#EEF7F1;--b-EFE9E1:#EFE9E1;--b-F0A766:#F0A766;--b-F0EBE3:#F0EBE3;--b-F1ECE5:#F1ECE5;--b-F1EEE9:#F1EEE9;--b-F2B33D:#F2B33D;--b-F2F4F6:#F2F4F6;--b-F3EBDD:#F3EBDD;--b-F3EEE6:#F3EEE6;--b-F3F0EB:#F3F0EB;--b-F4EFE8:#F4EFE8;--b-F4F2EE:#F4F2EE;--b-F4F5F7:#F4F5F7;--b-F6F1EA:#F6F1EA;--b-FBE3C4:#FBE3C4;--b-FBEBD8:#FBEBD8;--b-FBEDEF:#FBEDEF;--b-FBEFEC:#FBEFEC;--b-FBF3E8:#FBF3E8;--b-FBF3F4:#FBF3F4;--b-FBF5E9:#FBF5E9;--b-FBF7F4:#FBF7F4;--b-FCEBD9:#FCEBD9;--b-FDE8EC:#FDE8EC;--b-FDE9E7:#FDE9E7;--b-FDF1F3:#FDF1F3;--b-FFF4DC:#FFF4DC;--b-FFF6EC:#FFF6EC;--b-FFF7F2:#FFF7F2;--b-FFF9FA:#FFF9FA;--b-ccc:#ccc;--b-fff:#fff;--b-rgba_201_139_149_p35:rgba(201,139,149,.35);--b-rgba_201_139_149_p45:rgba(201,139,149,.45);--b-rgba_201_86_107_p12:rgba(201,86,107,.12);--b-rgba_208_100_122_p38:rgba(208,100,122,.38);--b-rgba_242_244_246_p96:rgba(242,244,246,.96);--b-rgba_250_248_245_0:rgba(250,248,245,0);--b-rgba_250_248_245_p96:rgba(250,248,245,.96);--b-rgba_255_255_255_p82:rgba(255,255,255,.82);--b-rgba_255_255_255_p94:rgba(255,255,255,.94);--b-rgba_255_255_255_p96:rgba(255,255,255,.96);--f-000:#000;--f-1C6238:#1C6238;--f-2F6B46:#2F6B46;--f-2F6FC0:#2F6FC0;--f-2f8f5b:#2f8f5b;--f-336A4A:#336A4A;--f-374151:#374151;--f-3A7D4C:#3A7D4C;--f-3E4A57:#3E4A57;--f-3E8A5A:#3E8A5A;--f-3F6FB5:#3F6FB5;--f-4A4238:#4A4238;--f-565d68:#565d68;--f-5B79A8:#5B79A8;--f-5E9C76:#5E9C76;--f-5F6B78:#5F6B78;--f-5F806A:#5F806A;--f-5b544d:#5b544d;--f-66707C:#66707C;--f-6B4A00:#6B4A00;--f-6B5A80:#6B5A80;--f-6F675F:#6F675F;--f-8A6A2A:#8A6A2A;--f-8A6D3B:#8A6D3B;--f-8A8178:#8A8178;--f-8A939E:#8A939E;--f-8a7f76:#8a7f76;--f-966A1E:#966A1E;--f-9AA3AD:#9AA3AD;--f-9B1C12:#9B1C12;--f-A39A8F:#A39A8F;--f-A8641E:#A8641E;--f-B5651D:#B5651D;--f-B8495F:#B8495F;--f-B8862E:#B8862E;--f-C9566B:#C9566B;--f-C9A227:#C9A227;--f-C9CED4:#C9CED4;--f-CFC6BA:#CFC6BA;--f-fff:#fff;--l-3A7452:#3A7452;--l-A3ABB5:#A3ABB5;--l-C5CCD3:#C5CCD3;--l-C5E5D0:#C5E5D0;--l-C9CDD2:#C9CDD2;--l-CFDDEF:#CFDDEF;--l-D6E2F1:#D6E2F1;--l-DCE6DF:#DCE6DF;--l-DCE8D6:#DCE8D6;--l-DDE2E7:#DDE2E7;--l-DDE2E8:#DDE2E8;--l-E1E5EA:#E1E5EA;--l-E3A15B:#E3A15B;--l-E5DED4:#E5DED4;--l-E5E8EB:#E5E8EB;--l-E6DDD3:#E6DDD3;--l-EBD3D6:#EBD3D6;--l-ECEEF0:#ECEEF0;--l-EEF0F2:#EEF0F2;--l-EFEAE4:#EFEAE4;--l-F0C9A2:#F0C9A2;--l-F0DDB0:#F0DDB0;--l-F1DEC4:#F1DEC4;--l-F1ECE5:#F1ECE5;--l-F2D6D0:#F2D6D0;--l-F2F4F6:#F2F4F6;--l-F3C6C1:#F3C6C1;--l-F3EEE7:#F3EEE7;--l-F4F5F7:#F4F5F7;--l-eee:#eee;--l-fff:#fff;--s-49453F:#49453F;--s-4F79AA:#4F79AA;--s-8A8178:#8A8178;--s-A9BCA9:#A9BCA9;--s-D3C3AF:#D3C3AF;--s-D6C7B4:#D6C7B4;--s-D9C8B3:#D9C8B3;--s-E7DBCB:#E7DBCB;--s-EBD3A6:#EBD3A6;--s-ECEEF0:#ECEEF0;--s-F0384B:#F0384B;--s-F1ECE5:#F1ECE5;--s-FBF5EC:#FBF5EC;--s-fff:#fff}
+html[data-dark]{color-scheme:dark;--b-22262b:#4B5056;--b-3BB273:#3BB273;--b-3F6FB5:#3F6FB5;--b-5B8BD0:#5B8BD0;--b-5F8C70:#5F8C70;--b-7A2E3B:#7A2E3B;--b-7DB38A:#7DB38A;--b-7E9F87:#7E9F87;--b-7FA3D6:#7FA3D6;--b-7FB08F:#7FB08F;--b-8A8F98:#43484E;--b-8AA6C8:#8AA6C8;--b-8DBF97:#8DBF97;--b-8FA9CF:#8FA9CF;--b-9A9A9A:#43484E;--b-C98A43:#C98A43;--b-C9B48A:#C9B48A;--b-D0647A:#D0647A;--b-D98C8C:#D98C8C;--b-D9CFC4:#43484E;--b-D9DEE4:#30363E;--b-DCD3C8:#070A0E;--b-DCE5D6:#2D3824;--b-DCEBFA:#1F3347;--b-DDE1E6:#0A0E12;--b-E39AA6:#E39AA6;--b-E39AA8:#E39AA8;--b-E3F0E6:#243529;--b-E4EFE7:#26352B;--b-E5484D:#E5484D;--b-E7E1D8:#0B0E12;--b-E7EAEE:#0E1116;--b-E7EEF8:#28313D;--b-E7F5EC:#213429;--b-E8A3B1:#B1717F;--b-E8EBEF:#0F1216;--b-E8F0FB:#26303E;--b-E9F4EC:#243329;--b-EAF2E6:#293323;--b-ECEEF1:#101418;--b-EDF0F3:#111519;--b-EEE9F3:#342E3A;--b-EEF1F4:#121519;--b-EEF2F8:#2A2F37;--b-EEF3FB:#282F39;--b-EEF4EA:#2A3124;--b-EEF6F0:#273129;--b-EEF6F1:#26312B;--b-EEF7F1:#253129;--b-EFE9E1:#0E1116;--b-F0A766:#B97431;--b-F0EBE3:#0F1217;--b-F1ECE5:#101317;--b-F1EEE9:#111418;--b-F2B33D:#AD7C17;--b-F2F4F6:#13171B;--b-F3EBDD:#0F1317;--b-F3EEE6:#111418;--b-F3F0EB:#121519;--b-F4EFE8:#111519;--b-F4F2EE:#13161A;--b-F4F5F7:#14171C;--b-F6F1EA:#12161A;--b-FBE3C4:#432E0E;--b-FBEBD8:#402B0F;--b-FBEDEF:#3B292C;--b-FBEFEC:#392A27;--b-FBF3E8:#14171B;--b-FBF3F4:#342A2C;--b-FBF5E9:#15181D;--b-FBF7F4:#181B20;--b-FCEBD9:#412B10;--b-FDE8EC:#41272D;--b-FDE9E7:#412826;--b-FDF1F3:#38292C;--b-FFF4DC:#3A2B06;--b-FFF6EC:#181B1F;--b-FFF7F2:#191D21;--b-FFF9FA:#1C2024;--b-ccc:#43484E;--b-fff:#23262B;--b-rgba_201_139_149_p35:rgba(201,139,149,0.35);--b-rgba_201_139_149_p45:rgba(201,139,149,0.45);--b-rgba_201_86_107_p12:rgba(201,86,107,0.12);--b-rgba_208_100_122_p38:rgba(208,100,122,0.38);--b-rgba_242_244_246_p96:rgba(19,23,27,0.96);--b-rgba_250_248_245_0:rgba(25,28,33,0);--b-rgba_250_248_245_p96:rgba(25,28,33,0.96);--b-rgba_255_255_255_p82:rgba(35,38,43,0.82);--b-rgba_255_255_255_p94:rgba(35,38,43,0.94);--b-rgba_255_255_255_p96:rgba(35,38,43,0.96);--f-000:#EBEFF4;--f-1C6238:#89CD9D;--f-2F6B46:#8ECBA1;--f-2F6FC0:#8DBDFE;--f-2f8f5b:#76D299;--f-336A4A:#91CAA6;--f-374151:#DEE2E7;--f-3A7D4C:#89CE98;--f-3E4A57:#DCE0E5;--f-3E8A5A:#82CF9B;--f-3F6FB5:#90BDFE;--f-4A4238:#DDE1E6;--f-565d68:#C8CBD0;--f-5B79A8:#9CBCEF;--f-5E9C76:#8CCCA3;--f-5F6B78:#B8BCC1;--f-5F806A:#A2C5AD;--f-5b544d:#D0D4D9;--f-66707C:#B2B6BB;--f-6B4A00:#DAB477;--f-6B5A80:#C3B1DC;--f-6F675F:#B9BDC2;--f-8A6A2A:#D8B576;--f-8A6D3B:#D5B682;--f-8A8178:#A4A7AC;--f-8A939E:#96999E;--f-8a7f76:#A4A8AD;--f-966A1E:#E1B16B;--f-9AA3AD:#868A8F;--f-9B1C12:#FE9C8D;--f-A39A8F:#8C9095;--f-A8641E:#F2A868;--f-B5651D:#F5A66B;--f-B8495F:#FD99A8;--f-B8862E:#E5B15D;--f-C9566B:#FD99A7;--f-C9A227:#D9B758;--f-C9CED4:#606367;--f-CFC6BA:#65686D;--f-fff:#fff;--l-3A7452:#558F6C;--l-A3ABB5:#4B4F56;--l-C5CCD3:#40454B;--l-C5E5D0:#30503D;--l-C9CDD2:#3F444A;--l-CFDDEF:#3B495A;--l-D6E2F1:#3D4957;--l-DCE6DF:#353A40;--l-DCE8D6:#404C3A;--l-DDE2E7:#363B41;--l-DDE2E8:#363B41;--l-E1E5EA:#35393F;--l-E3A15B:#E3A15B;--l-E5DED4:#373C42;--l-E5E8EB:#33383E;--l-E6DDD3:#383C42;--l-EBD3D6:#584144;--l-ECEEF0:#30353B;--l-EEF0F2:#30343A;--l-EFEAE4:#32363C;--l-F0C9A2:#F0C9A2;--l-F0DDB0:#534627;--l-F1DEC4:#574429;--l-F1ECE5:#31353B;--l-F2D6D0:#5B403B;--l-F2F4F6:#2E3238;--l-F3C6C1:#603D3A;--l-F3EEE7:#30343A;--l-F4F5F7:#2E3238;--l-eee:#30353A;--l-fff:#2A2E34;--s-49453F:#BDC1C6;--s-4F79AA:#709CCF;--s-8A8178:#93969B;--s-A9BCA9:#A9BCA9;--s-D3C3AF:#D3C3AF;--s-D6C7B4:#D6C7B4;--s-D9C8B3:#D9C8B3;--s-E7DBCB:#34383E;--s-EBD3A6:#EBD3A6;--s-ECEEF0:#34383E;--s-F0384B:#FD545E;--s-F1ECE5:#34383E;--s-FBF5EC:#34383E;--s-fff:#fff}
 html[data-dark]{--cream:#191C21;--cream--b:#191C21;--cream--l:#2C3136;--paper:#23262B;--paper--b:#23262B;--paper--l:#2A2E34;--ink:#DDE0E5;--ink--b:#4B5056;--ink--l:#847F79;--sub:#B9BDC2;--sub--b:#4B5056;--sub--l:#877F76;--line:#0B0E12;--line--b:#0B0E12;--line--l:#353A40;--a:#243446;--a--b:#243446;--a--l:#3D4956;--a-dk:#92BEF3;--a-dk--b:#4F79AA;--a-dk--l:#5983B5;--b:#432B29;--b--b:#432B29;--b--l:#34383E;--b-dk:#F0A1AF;--b-dk--b:#B46A78;--b-dk--l:#B46A78;--j:#293920;--j--b:#293920;--j--l:#404C3A;--j-dk:#9CC993;--j-dk--b:#5F8A57;--j-dk--l:#628E5A;--rose:#E7A6B1;--rose--b:#C98B95;--rose--l:#C98B95;--rose-bg:#3F2B2E;--rose-bg--b:#3F2B2E;--rose-bg--l:#32363C;--warn:#FD99A4;--warn--b:#B0525F;--warn--l:#BE5E6B;--warn-bg:#442924;--warn-bg--b:#442924;--warn-bg--l:#57423E;--ok:#9CC993;--ok--b:#5F8A57;--ok--l:#628E5A}
 html[data-dark]{--cream:#23262B;--cream--b:#23262B;--cream--l:#2A2E34;--paper:#23262B;--paper--b:#23262B;--paper--l:#2A2E34;--ink:#E8ECF1;--ink--b:#4B5056;--ink--l:#79818C;--sub:#B8BCC1;--sub--b:#5F6B78;--sub--l:#75828F;--sub2:#C4C8CC;--sub2--b:#56616D;--sub2--l:#76828E;--line:#13171B;--line--b:#13171B;--line--l:#2E3238;--band:#13171B;--band--b:#13171B;--band--l:#2E3238;--a:#26303E;--a--b:#26303E;--a--l:#30343A;--a-dk:#8FBDFE;--a-dk--b:#3767AB;--a-dk--l:#5081C7;--b:#3E292E;--b--b:#3E292E;--b--l:#30343A;--b-dk:#FD99A8;--b-dk--b:#B8495F;--b-dk--l:#C6566B;--j:#24342A;--j--b:#24342A;--j--l:#30353A;--j-dk:#8FCBA5;--j-dk--b:#3A7452;--j-dk--l:#558F6C;--rose:#FC99AA;--rose--b:#D0647A;--rose--l:#D0647A;--rose-bg:#38292C;--rose-bg--b:#38292C;--rose-bg--l:#2E3238;--warn:#FE9A9F;--warn--b:#B93549;--warn--l:#D14C5C;--warn-bg:#3C282B;--warn-bg--b:#3C282B;--warn-bg--l:#2F3339;--ok:#84CE9C;--ok--b:#2F7A4C;--ok--l:#499263}
 html[data-dark]{--pos:#84CE9C;--pos--b:#2F7A4C;--pos--l:#499263;--pos-bg:#253329;--pos-bg--b:#253329;--pos-bg--l:#2F3439;--pos-bar:#97C9A1;--pos-bar--b:#8DBF97;--pos-bar--l:#8DBF97;--debt:#FD99A8;--debt--b:#B8495F;--debt--l:#C6566B;--debt-bg:#3B292D;--debt-bg--b:#3B292D;--debt-bg--l:#2F3339;--debt-bar:#EAA4B2;--debt-bar--b:#B1717F;--debt-bar--l:#E8A3B1}
@@ -1773,7 +1776,7 @@ html[data-dark] .nlfill.need{--nlhl:#432E0E;--nlhl--b:#432E0E;--nlhl--l:#584428}
 html[data-dark]{--asset:#8DBDFE;--asset--b:#4378BE;--asset--l:#4C81C8;--debt:#FD9AA1;--debt--b:#A84E57;--debt--l:#BC6068;--save:#99C8AA;--save--b:#5F8C70;--save--l:#5F8C70;--asset-bg:#282F38;--asset-bg--b:#282F38;--asset-bg--l:#2E3339;--debt-bg:#382B2D;--debt-bg--b:#382B2D;--debt-bg--l:#2F3439;--save-bg:#13161A;--save-bg--b:#13161A;--save-bg--l:#2F3339}
 html[data-dark]{--k-surface:#23262B;--k-surface--b:#23262B;--k-surface--l:#2A2E34;--k-page:#13171B;--k-page--b:#13171B;--k-page--l:#2E3238;--k-muted:#15181D;--k-muted--b:#15181D;--k-muted--l:#2D3237;--k-text2:#B2B6BB;--k-text2--b:#66707C;--k-text2--l:#77818E;--k-border:#0F1216;--k-border--b:#0F1216;--k-border--l:#32363C;--k-danger:#FE9A9A;--k-danger--b:#B8323F;--k-danger--l:#D24B54}
 html[data-dark] .lnbox{--sage:#A2C5AC;--sage--b:#7E9F87;--sage--l:#7E9F87;--sage-dk:#A1C5AC;--sage-dk--b:#54755F;--sage-dk--l:#688A73;--sage-lt:#C9D9CC;--sage-lt--b:#283F2E;--sage-lt--l:#3C4C40}
-/*--b-22262b|#22262b|#4B5056*//*--b-3BB273|#3BB273|#3BB273*//*--b-3F6FB5|#3F6FB5|#3F6FB5*//*--b-5B8BD0|#5B8BD0|#5B8BD0*//*--b-5F8C70|#5F8C70|#5F8C70*//*--b-7A2E3B|#7A2E3B|#7A2E3B*//*--b-7DB38A|#7DB38A|#7DB38A*//*--b-7E9F87|#7E9F87|#7E9F87*//*--b-7FA3D6|#7FA3D6|#7FA3D6*//*--b-7FB08F|#7FB08F|#7FB08F*//*--b-8A8F98|#8A8F98|#43484E*//*--b-8AA6C8|#8AA6C8|#8AA6C8*//*--b-8DBF97|#8DBF97|#8DBF97*//*--b-8FA9CF|#8FA9CF|#8FA9CF*//*--b-9A9A9A|#9A9A9A|#43484E*//*--b-C98A43|#C98A43|#C98A43*//*--b-C9B48A|#C9B48A|#C9B48A*//*--b-D0647A|#D0647A|#D0647A*//*--b-D98C8C|#D98C8C|#D98C8C*//*--b-D9CFC4|#D9CFC4|#43484E*//*--b-D9DEE4|#D9DEE4|#30363E*//*--b-DCD3C8|#DCD3C8|#070A0E*//*--b-DCE5D6|#DCE5D6|#2D3824*//*--b-DCEBFA|#DCEBFA|#1F3347*//*--b-DDE1E6|#DDE1E6|#0A0E12*//*--b-E39AA6|#E39AA6|#E39AA6*//*--b-E39AA8|#E39AA8|#E39AA8*//*--b-E3F0E6|#E3F0E6|#243529*//*--b-E4EFE7|#E4EFE7|#26352B*//*--b-E5484D|#E5484D|#E5484D*//*--b-E7E1D8|#E7E1D8|#0B0E12*//*--b-E7EAEE|#E7EAEE|#0E1116*//*--b-E7EEF8|#E7EEF8|#28313D*//*--b-E7F5EC|#E7F5EC|#213429*//*--b-E8A3B1|#E8A3B1|#B1717F*//*--b-E8EBEF|#E8EBEF|#0F1216*//*--b-E8F0FB|#E8F0FB|#26303E*//*--b-E9F4EC|#E9F4EC|#243329*//*--b-EAF2E6|#EAF2E6|#293323*//*--b-ECEEF1|#ECEEF1|#101418*//*--b-EDF0F3|#EDF0F3|#111519*//*--b-EEE9F3|#EEE9F3|#342E3A*//*--b-EEF1F4|#EEF1F4|#121519*//*--b-EEF2F8|#EEF2F8|#2A2F37*//*--b-EEF3FB|#EEF3FB|#282F39*//*--b-EEF4EA|#EEF4EA|#2A3124*//*--b-EEF6F0|#EEF6F0|#273129*//*--b-EEF6F1|#EEF6F1|#26312B*//*--b-EEF7F1|#EEF7F1|#253129*//*--b-EFE9E1|#EFE9E1|#0E1116*//*--b-F0A766|#F0A766|#B97431*//*--b-F0EBE3|#F0EBE3|#0F1217*//*--b-F1ECE5|#F1ECE5|#101317*//*--b-F1EEE9|#F1EEE9|#111418*//*--b-F2B33D|#F2B33D|#AD7C17*//*--b-F2F4F6|#F2F4F6|#13171B*//*--b-F3EBDD|#F3EBDD|#0F1317*//*--b-F3EEE6|#F3EEE6|#111418*//*--b-F3F0EB|#F3F0EB|#121519*//*--b-F4EFE8|#F4EFE8|#111519*//*--b-F4F2EE|#F4F2EE|#13161A*//*--b-F4F5F7|#F4F5F7|#14171C*//*--b-F6F1EA|#F6F1EA|#12161A*//*--b-FBE3C4|#FBE3C4|#432E0E*//*--b-FBEBD8|#FBEBD8|#402B0F*//*--b-FBEDEF|#FBEDEF|#3B292C*//*--b-FBEFEC|#FBEFEC|#392A27*//*--b-FBF3E8|#FBF3E8|#14171B*//*--b-FBF3F4|#FBF3F4|#342A2C*//*--b-FBF5E9|#FBF5E9|#15181D*//*--b-FBF7F4|#FBF7F4|#181B20*//*--b-FCEBD9|#FCEBD9|#412B10*//*--b-FDE8EC|#FDE8EC|#41272D*//*--b-FDE9E7|#FDE9E7|#412826*//*--b-FDF1F3|#FDF1F3|#38292C*//*--b-FFF4DC|#FFF4DC|#3A2B06*//*--b-FFF6EC|#FFF6EC|#181B1F*//*--b-FFF7F2|#FFF7F2|#191D21*//*--b-FFF9FA|#FFF9FA|#1C2024*//*--b-ccc|#ccc|#43484E*//*--b-fff|#fff|#23262B*//*--b-rgba_201_139_149_p35|rgba(201,139,149,.35)|rgba(201,139,149,0.35)*//*--b-rgba_201_139_149_p45|rgba(201,139,149,.45)|rgba(201,139,149,0.45)*//*--b-rgba_201_86_107_p12|rgba(201,86,107,.12)|rgba(201,86,107,0.12)*//*--b-rgba_208_100_122_p38|rgba(208,100,122,.38)|rgba(208,100,122,0.38)*//*--b-rgba_242_244_246_p96|rgba(242,244,246,.96)|rgba(19,23,27,0.96)*//*--b-rgba_250_248_245_0|rgba(250,248,245,0)|rgba(25,28,33,0)*//*--b-rgba_250_248_245_p96|rgba(250,248,245,.96)|rgba(25,28,33,0.96)*//*--b-rgba_255_255_255_p82|rgba(255,255,255,.82)|rgba(35,38,43,0.82)*//*--b-rgba_255_255_255_p94|rgba(255,255,255,.94)|rgba(35,38,43,0.94)*//*--b-rgba_255_255_255_p96|rgba(255,255,255,.96)|rgba(35,38,43,0.96)*//*--f-000|#000|#EBEFF4*//*--f-1C6238|#1C6238|#89CD9D*//*--f-2F6B46|#2F6B46|#8ECBA1*//*--f-2F6FC0|#2F6FC0|#8DBDFE*//*--f-2f8f5b|#2f8f5b|#76D299*//*--f-336A4A|#336A4A|#91CAA6*//*--f-3A7D4C|#3A7D4C|#89CE98*//*--f-3E4A57|#3E4A57|#DCE0E5*//*--f-3E8A5A|#3E8A5A|#82CF9B*//*--f-3F6FB5|#3F6FB5|#90BDFE*//*--f-4A4238|#4A4238|#DDE1E6*//*--f-5B79A8|#5B79A8|#9CBCEF*//*--f-5E9C76|#5E9C76|#8CCCA3*//*--f-5F6B78|#5F6B78|#B8BCC1*//*--f-5F806A|#5F806A|#A2C5AD*//*--f-5b544d|#5b544d|#D0D4D9*//*--f-66707C|#66707C|#B2B6BB*//*--f-6B4A00|#6B4A00|#DAB477*//*--f-6B5A80|#6B5A80|#C3B1DC*//*--f-6F675F|#6F675F|#B9BDC2*//*--f-8A6A2A|#8A6A2A|#D8B576*//*--f-8A6D3B|#8A6D3B|#D5B682*//*--f-8A8178|#8A8178|#A4A7AC*//*--f-8A939E|#8A939E|#96999E*//*--f-8a7f76|#8a7f76|#A4A8AD*//*--f-966A1E|#966A1E|#E1B16B*//*--f-9AA3AD|#9AA3AD|#868A8F*//*--f-9B1C12|#9B1C12|#FE9C8D*//*--f-A39A8F|#A39A8F|#8C9095*//*--f-A8641E|#A8641E|#F2A868*//*--f-B5651D|#B5651D|#F5A66B*//*--f-B8495F|#B8495F|#FD99A8*//*--f-B8862E|#B8862E|#E5B15D*//*--f-C9566B|#C9566B|#FD99A7*//*--f-C9A227|#C9A227|#D9B758*//*--f-C9CED4|#C9CED4|#606367*//*--f-CFC6BA|#CFC6BA|#65686D*//*--f-fff|#fff|#fff*//*--l-3A7452|#3A7452|#558F6C*//*--l-A3ABB5|#A3ABB5|#4B4F56*//*--l-C5CCD3|#C5CCD3|#40454B*//*--l-C5E5D0|#C5E5D0|#30503D*//*--l-C9CDD2|#C9CDD2|#3F444A*//*--l-CFDDEF|#CFDDEF|#3B495A*//*--l-D6E2F1|#D6E2F1|#3D4957*//*--l-DCE6DF|#DCE6DF|#353A40*//*--l-DCE8D6|#DCE8D6|#404C3A*//*--l-DDE2E7|#DDE2E7|#363B41*//*--l-DDE2E8|#DDE2E8|#363B41*//*--l-E1E5EA|#E1E5EA|#35393F*//*--l-E3A15B|#E3A15B|#E3A15B*//*--l-E5DED4|#E5DED4|#373C42*//*--l-E5E8EB|#E5E8EB|#33383E*//*--l-E6DDD3|#E6DDD3|#383C42*//*--l-EBD3D6|#EBD3D6|#584144*//*--l-ECEEF0|#ECEEF0|#30353B*//*--l-EEF0F2|#EEF0F2|#30343A*//*--l-EFEAE4|#EFEAE4|#32363C*//*--l-F0C9A2|#F0C9A2|#F0C9A2*//*--l-F0DDB0|#F0DDB0|#534627*//*--l-F1DEC4|#F1DEC4|#574429*//*--l-F1ECE5|#F1ECE5|#31353B*//*--l-F2D6D0|#F2D6D0|#5B403B*//*--l-F2F4F6|#F2F4F6|#2E3238*//*--l-F3C6C1|#F3C6C1|#603D3A*//*--l-F3EEE7|#F3EEE7|#30343A*//*--l-F4F5F7|#F4F5F7|#2E3238*//*--l-eee|#eee|#30353A*//*--l-fff|#fff|#2A2E34*//*--s-49453F|#49453F|#BDC1C6*//*--s-4F79AA|#4F79AA|#709CCF*//*--s-8A8178|#8A8178|#93969B*//*--s-A9BCA9|#A9BCA9|#A9BCA9*//*--s-D3C3AF|#D3C3AF|#D3C3AF*//*--s-D6C7B4|#D6C7B4|#D6C7B4*//*--s-D9C8B3|#D9C8B3|#D9C8B3*//*--s-E7DBCB|#E7DBCB|#34383E*//*--s-EBD3A6|#EBD3A6|#EBD3A6*//*--s-ECEEF0|#ECEEF0|#34383E*//*--s-F0384B|#F0384B|#FD545E*//*--s-F1ECE5|#F1ECE5|#34383E*//*--s-FBF5EC|#FBF5EC|#34383E*//*--s-fff|#fff|#fff*/</style>
+/*--b-22262b|#22262b|#4B5056*//*--b-3BB273|#3BB273|#3BB273*//*--b-3F6FB5|#3F6FB5|#3F6FB5*//*--b-5B8BD0|#5B8BD0|#5B8BD0*//*--b-5F8C70|#5F8C70|#5F8C70*//*--b-7A2E3B|#7A2E3B|#7A2E3B*//*--b-7DB38A|#7DB38A|#7DB38A*//*--b-7E9F87|#7E9F87|#7E9F87*//*--b-7FA3D6|#7FA3D6|#7FA3D6*//*--b-7FB08F|#7FB08F|#7FB08F*//*--b-8A8F98|#8A8F98|#43484E*//*--b-8AA6C8|#8AA6C8|#8AA6C8*//*--b-8DBF97|#8DBF97|#8DBF97*//*--b-8FA9CF|#8FA9CF|#8FA9CF*//*--b-9A9A9A|#9A9A9A|#43484E*//*--b-C98A43|#C98A43|#C98A43*//*--b-C9B48A|#C9B48A|#C9B48A*//*--b-D0647A|#D0647A|#D0647A*//*--b-D98C8C|#D98C8C|#D98C8C*//*--b-D9CFC4|#D9CFC4|#43484E*//*--b-D9DEE4|#D9DEE4|#30363E*//*--b-DCD3C8|#DCD3C8|#070A0E*//*--b-DCE5D6|#DCE5D6|#2D3824*//*--b-DCEBFA|#DCEBFA|#1F3347*//*--b-DDE1E6|#DDE1E6|#0A0E12*//*--b-E39AA6|#E39AA6|#E39AA6*//*--b-E39AA8|#E39AA8|#E39AA8*//*--b-E3F0E6|#E3F0E6|#243529*//*--b-E4EFE7|#E4EFE7|#26352B*//*--b-E5484D|#E5484D|#E5484D*//*--b-E7E1D8|#E7E1D8|#0B0E12*//*--b-E7EAEE|#E7EAEE|#0E1116*//*--b-E7EEF8|#E7EEF8|#28313D*//*--b-E7F5EC|#E7F5EC|#213429*//*--b-E8A3B1|#E8A3B1|#B1717F*//*--b-E8EBEF|#E8EBEF|#0F1216*//*--b-E8F0FB|#E8F0FB|#26303E*//*--b-E9F4EC|#E9F4EC|#243329*//*--b-EAF2E6|#EAF2E6|#293323*//*--b-ECEEF1|#ECEEF1|#101418*//*--b-EDF0F3|#EDF0F3|#111519*//*--b-EEE9F3|#EEE9F3|#342E3A*//*--b-EEF1F4|#EEF1F4|#121519*//*--b-EEF2F8|#EEF2F8|#2A2F37*//*--b-EEF3FB|#EEF3FB|#282F39*//*--b-EEF4EA|#EEF4EA|#2A3124*//*--b-EEF6F0|#EEF6F0|#273129*//*--b-EEF6F1|#EEF6F1|#26312B*//*--b-EEF7F1|#EEF7F1|#253129*//*--b-EFE9E1|#EFE9E1|#0E1116*//*--b-F0A766|#F0A766|#B97431*//*--b-F0EBE3|#F0EBE3|#0F1217*//*--b-F1ECE5|#F1ECE5|#101317*//*--b-F1EEE9|#F1EEE9|#111418*//*--b-F2B33D|#F2B33D|#AD7C17*//*--b-F2F4F6|#F2F4F6|#13171B*//*--b-F3EBDD|#F3EBDD|#0F1317*//*--b-F3EEE6|#F3EEE6|#111418*//*--b-F3F0EB|#F3F0EB|#121519*//*--b-F4EFE8|#F4EFE8|#111519*//*--b-F4F2EE|#F4F2EE|#13161A*//*--b-F4F5F7|#F4F5F7|#14171C*//*--b-F6F1EA|#F6F1EA|#12161A*//*--b-FBE3C4|#FBE3C4|#432E0E*//*--b-FBEBD8|#FBEBD8|#402B0F*//*--b-FBEDEF|#FBEDEF|#3B292C*//*--b-FBEFEC|#FBEFEC|#392A27*//*--b-FBF3E8|#FBF3E8|#14171B*//*--b-FBF3F4|#FBF3F4|#342A2C*//*--b-FBF5E9|#FBF5E9|#15181D*//*--b-FBF7F4|#FBF7F4|#181B20*//*--b-FCEBD9|#FCEBD9|#412B10*//*--b-FDE8EC|#FDE8EC|#41272D*//*--b-FDE9E7|#FDE9E7|#412826*//*--b-FDF1F3|#FDF1F3|#38292C*//*--b-FFF4DC|#FFF4DC|#3A2B06*//*--b-FFF6EC|#FFF6EC|#181B1F*//*--b-FFF7F2|#FFF7F2|#191D21*//*--b-FFF9FA|#FFF9FA|#1C2024*//*--b-ccc|#ccc|#43484E*//*--b-fff|#fff|#23262B*//*--b-rgba_201_139_149_p35|rgba(201,139,149,.35)|rgba(201,139,149,0.35)*//*--b-rgba_201_139_149_p45|rgba(201,139,149,.45)|rgba(201,139,149,0.45)*//*--b-rgba_201_86_107_p12|rgba(201,86,107,.12)|rgba(201,86,107,0.12)*//*--b-rgba_208_100_122_p38|rgba(208,100,122,.38)|rgba(208,100,122,0.38)*//*--b-rgba_242_244_246_p96|rgba(242,244,246,.96)|rgba(19,23,27,0.96)*//*--b-rgba_250_248_245_0|rgba(250,248,245,0)|rgba(25,28,33,0)*//*--b-rgba_250_248_245_p96|rgba(250,248,245,.96)|rgba(25,28,33,0.96)*//*--b-rgba_255_255_255_p82|rgba(255,255,255,.82)|rgba(35,38,43,0.82)*//*--b-rgba_255_255_255_p94|rgba(255,255,255,.94)|rgba(35,38,43,0.94)*//*--b-rgba_255_255_255_p96|rgba(255,255,255,.96)|rgba(35,38,43,0.96)*//*--f-000|#000|#EBEFF4*//*--f-1C6238|#1C6238|#89CD9D*//*--f-2F6B46|#2F6B46|#8ECBA1*//*--f-2F6FC0|#2F6FC0|#8DBDFE*//*--f-2f8f5b|#2f8f5b|#76D299*//*--f-336A4A|#336A4A|#91CAA6*//*--f-374151|#374151|#DEE2E7*//*--f-3A7D4C|#3A7D4C|#89CE98*//*--f-3E4A57|#3E4A57|#DCE0E5*//*--f-3E8A5A|#3E8A5A|#82CF9B*//*--f-3F6FB5|#3F6FB5|#90BDFE*//*--f-4A4238|#4A4238|#DDE1E6*//*--f-565d68|#565d68|#C8CBD0*//*--f-5B79A8|#5B79A8|#9CBCEF*//*--f-5E9C76|#5E9C76|#8CCCA3*//*--f-5F6B78|#5F6B78|#B8BCC1*//*--f-5F806A|#5F806A|#A2C5AD*//*--f-5b544d|#5b544d|#D0D4D9*//*--f-66707C|#66707C|#B2B6BB*//*--f-6B4A00|#6B4A00|#DAB477*//*--f-6B5A80|#6B5A80|#C3B1DC*//*--f-6F675F|#6F675F|#B9BDC2*//*--f-8A6A2A|#8A6A2A|#D8B576*//*--f-8A6D3B|#8A6D3B|#D5B682*//*--f-8A8178|#8A8178|#A4A7AC*//*--f-8A939E|#8A939E|#96999E*//*--f-8a7f76|#8a7f76|#A4A8AD*//*--f-966A1E|#966A1E|#E1B16B*//*--f-9AA3AD|#9AA3AD|#868A8F*//*--f-9B1C12|#9B1C12|#FE9C8D*//*--f-A39A8F|#A39A8F|#8C9095*//*--f-A8641E|#A8641E|#F2A868*//*--f-B5651D|#B5651D|#F5A66B*//*--f-B8495F|#B8495F|#FD99A8*//*--f-B8862E|#B8862E|#E5B15D*//*--f-C9566B|#C9566B|#FD99A7*//*--f-C9A227|#C9A227|#D9B758*//*--f-C9CED4|#C9CED4|#606367*//*--f-CFC6BA|#CFC6BA|#65686D*//*--f-fff|#fff|#fff*//*--l-3A7452|#3A7452|#558F6C*//*--l-A3ABB5|#A3ABB5|#4B4F56*//*--l-C5CCD3|#C5CCD3|#40454B*//*--l-C5E5D0|#C5E5D0|#30503D*//*--l-C9CDD2|#C9CDD2|#3F444A*//*--l-CFDDEF|#CFDDEF|#3B495A*//*--l-D6E2F1|#D6E2F1|#3D4957*//*--l-DCE6DF|#DCE6DF|#353A40*//*--l-DCE8D6|#DCE8D6|#404C3A*//*--l-DDE2E7|#DDE2E7|#363B41*//*--l-DDE2E8|#DDE2E8|#363B41*//*--l-E1E5EA|#E1E5EA|#35393F*//*--l-E3A15B|#E3A15B|#E3A15B*//*--l-E5DED4|#E5DED4|#373C42*//*--l-E5E8EB|#E5E8EB|#33383E*//*--l-E6DDD3|#E6DDD3|#383C42*//*--l-EBD3D6|#EBD3D6|#584144*//*--l-ECEEF0|#ECEEF0|#30353B*//*--l-EEF0F2|#EEF0F2|#30343A*//*--l-EFEAE4|#EFEAE4|#32363C*//*--l-F0C9A2|#F0C9A2|#F0C9A2*//*--l-F0DDB0|#F0DDB0|#534627*//*--l-F1DEC4|#F1DEC4|#574429*//*--l-F1ECE5|#F1ECE5|#31353B*//*--l-F2D6D0|#F2D6D0|#5B403B*//*--l-F2F4F6|#F2F4F6|#2E3238*//*--l-F3C6C1|#F3C6C1|#603D3A*//*--l-F3EEE7|#F3EEE7|#30343A*//*--l-F4F5F7|#F4F5F7|#2E3238*//*--l-eee|#eee|#30353A*//*--l-fff|#fff|#2A2E34*//*--s-49453F|#49453F|#BDC1C6*//*--s-4F79AA|#4F79AA|#709CCF*//*--s-8A8178|#8A8178|#93969B*//*--s-A9BCA9|#A9BCA9|#A9BCA9*//*--s-D3C3AF|#D3C3AF|#D3C3AF*//*--s-D6C7B4|#D6C7B4|#D6C7B4*//*--s-D9C8B3|#D9C8B3|#D9C8B3*//*--s-E7DBCB|#E7DBCB|#34383E*//*--s-EBD3A6|#EBD3A6|#EBD3A6*//*--s-ECEEF0|#ECEEF0|#34383E*//*--s-F0384B|#F0384B|#FD545E*//*--s-F1ECE5|#F1ECE5|#34383E*//*--s-FBF5EC|#FBF5EC|#34383E*//*--s-fff|#fff|#fff*/</style>
 <style id="chara">html[data-chara="mallang"]{--b-D9CFC4:#DBCEC9;--b-DCD3C8:#DFD1CD;--b-DDE1E6:#EBDDD9;--b-E7E1D8:#ECDFDA;--b-E7EAEE:#F4E7E2;--b-E8EBEF:#F5E8E3;--b-ECEEF1:#F8EBE6;--b-EDF0F3:#FAECE8;--b-EEF1F4:#FBEDE9;--b-EFE9E1:#F4E7E2;--b-F0EBE3:#F6E8E4;--b-F1ECE5:#F7EAE5;--b-F1EEE9:#F9EBE7;--b-F2F4F6:#FEF1EC;--b-F3EBDD:#F6E9E4;--b-F3EEE6:#F9EBE7;--b-F3F0EB:#FBEDE9;--b-F4EFE8:#FAEDE8;--b-F4F2EE:#FDEFEA;--b-F4F5F7:#FFF2EE;--b-F6F1EA:#FCEFEA;--b-FBF3E8:#FFF1EC;--b-FBF5E9:#FFF3EF;--b-FBF7F4:#FFF6F2;--b-FFF6EC:#FFF5F2;--b-FFF7F2:#FFF7F4;--b-FFF9FA:#FFF9F8;--b-ccc:#D6C9C4;--band--b:#FEF1EC;--band--l:#FEF1EC;--k-border--b:#F5E8E3;--k-border--l:#F5E8E3;--k-muted--b:#FFF3EF;--k-muted--l:#FFF3EF;--k-page--b:#FEF1EC;--k-page--l:#FEF1EC;--l-C9CDD2:#D7C9C5;--l-E1E5EA:#EFE1DD;--l-E5DED4:#E9DCD7;--l-E5E8EB:#F2E4E0;--l-E6DDD3:#E9DBD7;--l-ECEEF0:#F8EBE6;--l-EEF0F2:#FAEDE8;--l-EFEAE4:#F5E8E3;--l-F1ECE5:#F7EAE5;--l-F2F4F6:#FEF1EC;--l-F3EEE7:#F9ECE7;--l-F4F5F7:#FFF2EE;--l-eee:#F8EBE6;--line--b:#FEF1EC;--line--l:#FEF1EC;--save-bg--b:#FDEFEA;--save-bg--l:#FDEFEA}
 html[data-dark][data-chara="mallang"]{--asset-bg--l:#3D2F2A;--b-22262b:#5B4C47;--b-8A8F98:#52443F;--b-9A9A9A:#52443F;--b-D9CFC4:#52443F;--b-DCD3C8:#120704;--b-DDE1E6:#160A07;--b-E7E1D8:#160A07;--b-E7EAEE:#190E09;--b-E8EBEF:#1A0E0A;--b-ECEEF1:#1C100C;--b-EDF0F3:#1D110D;--b-EEF1F4:#1D110D;--b-EFE9E1:#190E09;--b-F0EBE3:#1A0F0A;--b-F1ECE5:#1B0F0B;--b-F1EEE9:#1C100C;--b-F2F4F6:#1F130F;--b-F3EBDD:#1B0F0B;--b-F3EEE6:#1C100C;--b-F3F0EB:#1D110D;--b-F4EFE8:#1D110D;--b-F4F2EE:#1E120E;--b-F4F5F7:#20130F;--b-F6F1EA:#1E120E;--b-FBF3E8:#20130F;--b-FBF5E9:#211410;--b-FBF7F4:#241713;--b-FFF6EC:#241713;--b-FFF7F2:#261915;--b-FFF9FA:#291C18;--b-ccc:#52443F;--b-fff:#2F221E;--band--b:#1F130F;--band--l:#3C2E29;--cream--b:#2F221E;--cream--l:#382A25;--debt-bg--l:#3E302B;--k-border--b:#1A0E0A;--k-border--l:#40322D;--k-muted--b:#211410;--k-muted--l:#3C2E29;--k-page--b:#1F130F;--k-page--l:#3C2E29;--k-surface--b:#2F221E;--k-surface--l:#382A25;--l-A3ABB5:#5A4B46;--l-C5CCD3:#4F413C;--l-C9CDD2:#4E403B;--l-DCE6DF:#443631;--l-DDE2E7:#453732;--l-DDE2E8:#453732;--l-E1E5EA:#433530;--l-E5DED4:#463833;--l-E5E8EB:#42342F;--l-E6DDD3:#463833;--l-ECEEF0:#3F312C;--l-EEF0F2:#3E302B;--l-EFEAE4:#40322D;--l-F1ECE5:#3F312C;--l-F2F4F6:#3C2E29;--l-F3EEE7:#3E302B;--l-F4F5F7:#3C2E29;--l-eee:#3F312C;--l-fff:#382A25;--line--b:#1F130F;--line--l:#3C2E29;--paper--b:#2F221E;--paper--l:#382A25;--pos-bg--l:#3E302B;--save-bg--b:#1E120E;--save-bg--l:#3D2F2A}
 html[data-chara="house"]{--b-D9CFC4:#DACFBE;--b-DCD3C8:#DED3C2;--b-DDE1E6:#EADFCE;--b-E7E1D8:#ECE0CF;--b-E7EAEE:#F4E8D7;--b-E8EBEF:#F5E9D8;--b-ECEEF1:#F8ECDB;--b-EDF0F3:#FAEEDD;--b-EEF1F4:#FBEFDE;--b-EFE9E1:#F4E8D7;--b-F0EBE3:#F6EAD9;--b-F1ECE5:#F7EBDA;--b-F1EEE9:#F8EDDC;--b-F2F4F6:#FEF2E1;--b-F3EBDD:#F6EAD9;--b-F3EEE6:#F9EDDC;--b-F3F0EB:#FAEFDE;--b-F4EFE8:#FAEEDD;--b-F4F2EE:#FCF1DF;--b-F4F5F7:#FFF3E2;--b-F6F1EA:#FCF0DF;--b-FBF3E8:#FEF3E1;--b-FBF5E9:#FFF4E4;--b-FBF7F4:#FFF7EB;--b-FFF6EC:#FFF6EA;--b-FFF7F2:#FFF8ED;--b-FFF9FA:#FFFAF3;--b-ccc:#D6CBBA;--band--b:#FEF2E1;--band--l:#FEF2E1;--k-border--b:#F5E9D8;--k-border--l:#F5E9D8;--k-muted--b:#FFF4E5;--k-muted--l:#FFF4E5;--k-page--b:#FEF2E1;--k-page--l:#FEF2E1;--l-C9CDD2:#D6CBBA;--l-E1E5EA:#EEE3D2;--l-E5DED4:#E9DDCC;--l-E5E8EB:#F2E6D5;--l-E6DDD3:#E8DDCC;--l-ECEEF0:#F8ECDB;--l-EEF0F2:#FAEEDD;--l-EFEAE4:#F5E9D8;--l-F1ECE5:#F7EBDA;--l-F2F4F6:#FEF2E1;--l-F3EEE7:#F9EDDC;--l-F4F5F7:#FFF3E2;--l-eee:#F8EDDB;--line--b:#FEF2E1;--line--l:#FEF2E1;--save-bg--b:#FCF1DF;--save-bg--l:#FCF1DF}
@@ -4590,8 +4593,13 @@ html:not([data-dark])[data-chara="potato"][data-theme="rose"]{--pri-dk:#A83E54;-
     if (set && list.includes(set)) return set;
     const recent = [...(state.tx || [])].filter((t) => t.createdBy === viewer).sort((a, b) => (b.createdAt || b.date).localeCompare(a.createdAt || a.date));
     for (const t of recent) {
+      if ((purpose === "in") !== (t.type === "수입") && purpose !== "from") continue;      // v0.18.0: 수입은 지난 수입 통장, 지출은 지난 지출 수단만 이어받음
       const r = purpose === "in" ? (t.accountId ? "acct:" + t.accountId : null) : purpose === "spend" ? txMeans(t) : null;
       if (r && list.includes(r)) return r;
+    }
+    if (purpose === "in") {      // 첫 수입: 수입을 합치는 부부가 아니면 내 통장부터(월급이 공동 돈으로 들어가지 않게)
+      const pool = (OM.familyOf && (OM.familyOf((OM.livingNow(state, OM.todayKST().slice(0, 7)) || {}).mode) || {}).key) === "pool";
+      return list.find((x) => (resolve(state, x) || {}).owner === (pool ? "공동" : viewer)) || null;
     }
     return null;
   }
@@ -5462,6 +5470,9 @@ html:not([data-dark])[data-chara="potato"][data-theme="rose"]{--pri-dk:#A83E54;-
   const FEATURE_DEFAULT = { pool: { settle: false, allow: true }, joint: { settle: true, allow: true }, split: { settle: true, allow: false } };
   const FEATURE_LABEL = { settle: "부부 정산", allow: "개인 용돈" };
   const livingOf = (mode) => LIVING.find((x) => String(mode || "").slice(0, 2) === x.code) || null;
+  // 새로 고를 때의 기본 기준. '각자 쓰고 나중에 나눠요'(M5)는 '자동'이면 정산이 생기지 않아 반씩으로 시작(이미 저장된 설정은 바꾸지 않음)
+  const newBasis = (code) => (code === "M5" ? "반반" : "자동");
+  const basisLabel = (s) => (((livingOf(s.mode) || {}).code === "M5") && (s.basis || "자동") === "자동" ? BASIS_LABEL["정산 안 함"] : BASIS_LABEL[s.basis || "자동"]);
   // 나누는 기준(엔진 BASES)을 쉬운 말로
   const BASIS_LABEL = { 자동: "낸 금액 비율대로", 반반: "반씩", 직접비율: "비율 직접 정하기", "정산 안 함": "나누지 않기(정산 안 함)" };
   const FIELD_LABEL = { incA: "월 소득", incB: "월 소득", preA: "먼저 낼 개인 고정비", preB: "먼저 낼 개인 고정비", fixA: "매달 내는 금액", fixB: "매달 내는 금액", joint: "한 달 공동생활비" };
@@ -5644,7 +5655,7 @@ html:not([data-dark])[data-chara="potato"][data-theme="rose"]{--pri-dk:#A83E54;-
 
   // ------------------------------------------------------------ 최초 실행 온보딩
   // 가구(setup)와 사람(profile[x].onboarded)을 따로 기록. 기존 데이터가 있는 가구는 '이미 완료'로 옮김(다시 묻지 않음)
-  function hasData(db) { return ["tx", "assets", "monthSettings", "cards", "goals", "fixed", "budgets"].some((k) => (db[k] || []).length > 0) || !!((db.profile || {}).A || {}).name; }
+  function hasData(db) { return ["tx", "assets", "monthSettings", "cards", "goals", "fixed", "budgets", "openings", "housing", "moves", "plans", "payMethods"].some((k) => Array.isArray(db[k]) && db[k].length > 0); }      // 이름만 있는 새 가구는 아직 시작 전(v0.18.0)
   function migrateSetup(db) {
     if (db.setup) return db;
     if (!hasData(db)) return db;
@@ -5657,7 +5668,7 @@ html:not([data-dark])[data-chara="potato"][data-theme="rose"]{--pri-dk:#A83E54;-
     const p = ((db.profile || {})[viewer]) || {};
     if (p.onboarded) return null;
     if (!(db.setup && db.setup.done)) return "household";
-    return db.setup.migrated ? null : "spouse";
+    return db.setup.migrated && !p.joined ? null : "spouse";      // joined: v0.18.0부터 초대 코드로 막 들어온 사람
   }
   const ONB_STEPS = { household: ["name", "manage", "living", "period", "done"], spouse: ["name", "manage", "done"] };
   // 온보딩 결과를 가구 데이터에 반영(이전 단계 값 그대로, 금액은 비워 둠)
@@ -5673,7 +5684,7 @@ html:not([data-dark])[data-chara="potato"][data-theme="rose"]{--pri-dk:#A83E54;-
       if (want !== "together") out.manage = proposeManage(out, viewer, want, d.manager || viewer);
       const L = livingOf(d.living);
       if (!L && d.fam && !(state.monthSettings || []).length) { const ps = pendingSetting(d.fam, month); if (ps) out.monthSettings = [ps]; }
-      if (L && !(state.monthSettings || []).length) out.monthSettings = [cleanSetting({ id: "MS" + Date.now().toString(36), month, mode: L.mode, apply: "계속", basis: L.code === "M5" ? "자동" : "자동",
+      if (L && !(state.monthSettings || []).length) out.monthSettings = [cleanSetting({ id: "MS" + Date.now().toString(36), month, mode: L.mode, apply: "계속", basis: newBasis(L.code),
         incA: null, incB: null, preA: null, preB: null, fixA: null, fixB: null, joint: null, allowA: null, allowB: null, ratioA: null })];
       const day = +d.day || 1;
       out.ledgerPeriod = d.periodMode === "payday" ? { mode: "payday", day } : day === 1 ? { mode: "calendar", day: 1 } : { mode: "day", day };
@@ -5694,7 +5705,7 @@ html:not([data-dark])[data-chara="potato"][data-theme="rose"]{--pri-dk:#A83E54;-
     return out;
   }
 
-  Object.assign(OM, { pendingSetting, LIVING_FAMILY, FEATURE_DEFAULT, FEATURE_LABEL, familyOf, livingNow, featureDefault, featureOn, LIVING, livingOf, BASIS_LABEL, FIELD_LABEL, settingMissing, needKeys, cleanSetting, summarizeMonth, MANAGE_LABEL, normManage, manageState, lockScope, jointLocked, settingsLocked, proposeManage, respondManage, setConsent, manageMerge, mergeView,
+  Object.assign(OM, { pendingSetting, LIVING_FAMILY, FEATURE_DEFAULT, FEATURE_LABEL, familyOf, livingNow, featureDefault, featureOn, LIVING, livingOf, newBasis, basisLabel, BASIS_LABEL, FIELD_LABEL, settingMissing, needKeys, cleanSetting, summarizeMonth, MANAGE_LABEL, normManage, manageState, lockScope, jointLocked, settingsLocked, proposeManage, respondManage, setConsent, manageMerge, mergeView,
     hasData, migrateSetup, onboardingFor, ONB_STEPS, applyOnboarding, setupMissing });
   if (typeof module !== "undefined" && module.exports) module.exports = OM;
 })(typeof window !== "undefined" ? window : globalThis);
@@ -7422,7 +7433,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY;
 
 
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.17.0" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.18.0" };
+  const LINKS = { cafe: "https://m.cafe.naver.com/new-fe/web/cafes/31836980" };      // 바깥 주소는 여기 한곳에서만 고침. 쀼계부 공식카페(네이버)
   //  v0.12.2 효선님이 정한 브랜드 그림: 아이콘(쀼 글자)은 로고 자리에, 집 안의 두 사람은 로그인 화면에만(v0.12.3)
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 1024 1024" aria-hidden="true"><defs><linearGradient id="bk-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF8EF"/><stop offset="1" stop-color="#FFE9DF"/></linearGradient><linearGradient id="bk-home" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFE5D7"/><stop offset="1" stop-color="#FFD7CE"/></linearGradient><linearGradient id="bk-mark" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F18B76"/><stop offset="1" stop-color="#DA6664"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#bk-bg)"/><path d="M127 441 472 166Q512 135 552 166L897 441Q920 460 920 491V757Q920 846 831 846H193Q104 846 104 757V491Q104 460 127 441Z" fill="url(#bk-home)"/><g fill="url(#bk-mark)"><path d="M248 351Q248 322 277 322Q306 322 306 351V402H424V351Q424 322 453 322Q482 322 482 351V535Q482 604 413 604H317Q248 604 248 535Z"/><path d="M542 351Q542 322 571 322Q600 322 600 351V402H718V351Q718 322 747 322Q776 322 776 351V535Q776 604 707 604H611Q542 604 542 535Z"/><path d="M259 659Q259 630 288 630H736Q765 630 765 659Q765 688 736 688H649V757Q649 786 620 786Q591 786 591 757V688H433V757Q433 786 404 786Q375 786 375 757V688H288Q259 688 259 659Z"/></g><rect x="306" y="459" width="118" height="87" rx="25" fill="#FFF5EA"/><rect x="600" y="459" width="118" height="87" rx="25" fill="#FFF5EA"/><g fill="#87514E"><circle cx="337" cy="493" r="7"/><circle cx="393" cy="493" r="7"/><circle cx="631" cy="493" r="7"/><circle cx="687" cy="493" r="7"/></g><g fill="none" stroke="#87514E" stroke-width="5.5" stroke-linecap="round"><path d="M357 507Q365 516 373 507"/><path d="M651 507Q659 516 667 507"/></g><path d="M512 312C504 307 475 289 475 269C475 253 487 244 500 249Q508 252 512 260Q516 252 524 249C537 244 549 253 549 269C549 289 520 307 512 312Z" fill="url(#bk-mark)"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
@@ -7678,6 +7690,15 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   }
   const back = (label) => `<div class="k-ph"><button class="backbtn" data-act="back" aria-label="뒤로">${I("chevron-left")}</button>${label ? `<h2 class="ptitle">${label}</h2>` : ""}</div>`;
 
+  // 배우자가 아직 연결되지 않았을 때만: 홈(숨길 수 있음)과 부부 관리에 초대 카드
+  const INVHIDE = () => "om.invHide." + me();
+  function inviteCard(home) {
+    const code = (window.BBCloud && window.BBCloud.invite) || ""; if (!code || (home && localStorage.getItem(INVHIDE()))) return "";
+    return `<div class="card invc"><h3>${I("heart-handshake")} 배우자 초대하기${home ? `<button class="link" data-act="invHide">나중에</button>` : ""}</h3>
+      <p class="note keep">배우자가 가입한 뒤 이 코드를 넣으면 같은 가계부를 함께 써요.</p>
+      <div class="invr"><b class="invcode" aria-label="초대 코드">${esc(code)}</b><button class="btn" data-bb="invite">초대 보내기</button></div>
+      ${home ? `<button class="link invgot" data-tab="couple">배우자에게 받은 코드가 있어요</button>` : `<details class="invgot"><summary>배우자에게 받은 코드가 있어요</summary><p class="note keep">아직 기록이 없는 가계부일 때만 옮길 수 있어요.</p><div class="invr"><input id="bbJoinCode" maxlength="6" autocapitalize="characters" autocomplete="off" aria-label="받은 초대 코드 6자리" placeholder="6자리"><button class="btn sub" data-bb="joinCode">연결하기</button></div><p class="note keep" id="bbJoinMsg" role="status"></p></details>`}</div>`;
+  }
   // ------------------------------------------------------------ 홈
   function homeIssues(v, a) {
     const issues = [];
@@ -7770,7 +7791,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         ${chg != null ? `<span class="s ${chg >= 0 ? "up" : "down"}">${chg ? `지난달 말보다 ${won(Math.abs(chg))} ${chg > 0 ? "증가" : "감소"}` : "지난달 말과 같아요"}</span>` : shown.net == null ? `<span class="s">통장 하나만 등록하면 계산돼요</span>` : ""}</button>
       ${kpis}</section>
       ${shortHtml}
-      ${leaseHome()}${matHome()}
+      ${inviteCard(true)}${leaseHome()}${matHome()}
       ${html}
       <button class="hedit" data-tab="homeedit">${I("pencil")} 홈 편집</button>
       ${scopeNote("홈 합계")}
@@ -7875,7 +7896,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const share = typeof v.ratio === "number" && !s.pending ? [Math.round((af + ag) * v.ratio), af + ag - Math.round((af + ag) * v.ratio)] : null;
     const dir = typeof r === "number" && r !== 0 ? (r > 0 ? `${nm("B")} → ${nm("A")}` : `${nm("A")} → ${nm("B")}`) : "";
     const myIn = mineTx.filter((t) => t.type === "수입").reduce((x, t) => x + t.amount, 0), myOut = mineTx.filter((t) => t.scope !== "공동").reduce((x, t) => x + OM.netSpend(t), 0);
-    return card(F.title, `${R("이번 달 함께 쓴 돈", won(v.jointSpend))}${R(`각자 몫 (${esc(nm("A"))} · ${esc(nm("B"))})`, share ? `${won(share[0])} · ${won(share[1])}` : s.pending ? "기준 정하기 전" : esc(OM.BASIS_LABEL[s.basis || "자동"] === "낸 금액 비율대로" ? "각자 낸 만큼(나누지 않음)" : OM.BASIS_LABEL[s.basis || "자동"]))}
+    return card(F.title, `${R("이번 달 함께 쓴 돈", won(v.jointSpend))}${R(`각자 몫 (${esc(nm("A"))} · ${esc(nm("B"))})`, share ? `${won(share[0])} · ${won(share[1])}` : s.pending ? "기준 정하기 전" : esc(OM.basisLabel(s)))}
       ${R("정산할 금액", typeof r === "number" ? won(Math.abs(r)) : s.pending || OM.settingMissing(s).length ? "확정 전" : esc(String(r || "-")), dir ? esc(dir) : "")}${R("정산", esc(v.status === "정산 완료" ? "완료" : s.pending ? "확정 전" : v.status || "-"))}
       ${R(`${esc(nm(k))}님 수입 · 개인 지출`, `${won(myIn)} · ${won(myOut)}`)}${hint}${need}${!need && !ro && featOn("settle") ? `<button class="link" data-tab="settle">정산 자세히 ›</button>` : ""}`);
   }
@@ -8632,6 +8653,9 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     else if (el && d.amtAuto) { const x = [...xs].find((q) => fnum(q.value)); if (x) return fxLive(x); }
     const w = num(amt.value); xs.forEach((x) => { const r = OM.rateAt(x.dataset.ccy, dt); x.placeholder = r && w ? fxTxt(OM.fxRound(w / r.rate, x.dataset.ccy), x.dataset.ccy) : "0"; });
   }
+  // 금액 바로 아래: 이 돈이 공동 돈인지 내 돈인지
+  const whoseTxt = (k, tx) => { const own = tx.wallet === "공동" ? "공동 돈" : tx.wallet === me() ? "내 돈" : esc(nm(tx.wallet)) + "님 돈";
+    if (k === "수입" || tx.type === "환불") return `<b>${own}</b>으로 들어와요`; return tx.wallet !== "공동" && tx.scope === "공동" ? `<b>${own}</b>으로 낸 공동생활비예요` : `<b>${own}</b>에서 나가요`; };
   function txSheet() {
     const d = draft; const k = d.k || "지출";
     const t0 = todayStr();
@@ -8647,6 +8671,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const personal = r && r.owner !== "공동";
     const cls5 = OM.classify(S, v5input(d), me());
     const tx = cls5.ok ? cls5.tx : null;
+    const whose = k === "이체" ? null : tx || OM.classify(S, { ...v5input(d), amount: d.amount || 1 }, me()).tx || null;      // 금액을 적기 전에도 누구 돈인지 보이게
     const toSp = tx && tx.toSpouse;
     const isCredit = r && (r.kind === "card" ? r.card.cardType !== "체크" : r.kind === "pay" && r.via && r.via.kind === "card" && r.via.card.cardType !== "체크");
     const visOK = tx && tx.wallet === me() && OM.visAllowedTx(tx);
@@ -8661,6 +8686,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       ${d.nl && nlNeed("kind") ? `<div class="nlline">거래유형${nlMark("kind")}</div>` : ""}
       <input id="amt" class="amount-in money ${nlNeed("amount") ? "nlneed" : ""}" inputmode="numeric" autocomplete="off" placeholder="0" value="${d.amount ? d.amount.toLocaleString("ko-KR") : ""}" aria-label="금액(원)">
       <div class="amount-hint" id="amtHint">${esc(kHan(d.amount))}</div>
+      ${whose ? `<div class="whose">${I(whose.wallet === "공동" ? "users-round" : "circle-user-round")} <span>${whoseTxt(k, whose)}</span></div>` : ""}
       ${d.nl && nlNeed("amount") ? `<div class="nlline">금액${nlMark("amount")}</div>${nlAmtCand(d)}` : ""}
       ${catChips}
       ${k === "지출" ? meansRow("결제수단" + nlMark("means"), "spend", "means", d.means) : k === "수입" ? meansRow("입금 계좌" + nlMark("into"), "in", "into", d.into) : meansRow("출금 계좌" + nlMark("from"), "from", "from", d.from) + meansRow("입금 계좌" + nlMark("to"), "to", "to", d.to)}
@@ -9605,6 +9631,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
         · 완료 ${won(Math.abs(v.doneSum))} · 남은 ${typeof v.remaining === "number" ? won(Math.abs(v.remaining)) : esc(v.remaining)} · <b>${esc(v.status)}</b></div>
       ${v.settingError === "금액 미입력" ? `<div class="status">생활비 금액을 넣으면 정산할 수 있어요. 그 전에는 정산을 확정하지 않아요. <button class="chip" data-act="livingEdit" data-idx="${S.monthSettings.indexOf(OM.settingFor(S.monthSettings, ui.month))}">금액 넣기</button></div>`
         : v.settingError ? `<div class="status">생활비 관리 방식 확인: ${esc(v.settingError)} <button class="chip" data-tab="msettings">고치기</button></div>` : !OM.settingFor(S.monthSettings, ui.month) ? `<div class="status">생활비 관리 방식을 정하면 정산할 수 있어요 <button class="chip" data-tab="msettings">정하기</button></div>` : ""}
+      ${(() => { const s = OM.settingFor(S.monthSettings, ui.month); return s && !v.settingError && (OM.livingOf(s.mode) || {}).code === "M5" && v.ratio == null && (v.J || v.K) ? `<div class="status">지금은 함께 쓴 돈을 나누지 않는 설정이라 정산할 금액이 없어요. ${jointRO() ? "" : `<button class="chip" data-tab="msettings">나누는 기준 바꾸기</button>`}</div>` : ""; })()}
       <div class="status ${okStatus(v.charge) ? "ok" : ""}">통장 충전(정산과 별개): ${esc(v.charge)}</div></div>
       <div class="card"><h3>송금 기록 <button class="link" data-form="done">＋ 나눠 보낸 금액 기록</button></h3>${done.map(({ d, i }) => `<button class="list-item" data-form="done" data-idx="${i}"><span>${esc(d.dir.replace("A", nm("A")).replace("B", nm("B")))} <span class="muted">${esc(d.date || "")}</span>${OM.doneError(d) ? " " + st(OM.doneError(d)) : ""}</span><span class="amt">${won(d.amount)}</span></button>`).join("") || `<div class="muted">아직 없어요</div>`}
         ${typeof v.remaining === "number" && v.remaining !== 0 ? `<button class="btn" data-act="doneAll">남은 ${won(Math.abs(v.remaining))} 모두 보냈어요 (기록)</button>` : ""}</div>
@@ -10044,20 +10071,22 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   }
 
   // ------------------------------------------------------------ 리포트
+  // 순자산은 자산 화면·홈과 같은 계산(그 달 말, 이번 달은 오늘 기준). 오지 않은 달은 비움
+  function netAt(m) { const t = todayStr(), c = t.slice(0, 7); if (m > c) return null; const q = OM.sheetAt(S, m === c ? t : monthEnd(m), me(), "전체"); return q.items.some((x) => x.source !== "none") ? q.net : null; }
   function reportBody() {
     let body;
     if (ui.repSeg === "month") {
-      const v = OM.summarizeMonth(S, ui.month), a = OM.assetSnapshot(S, ui.month);
+      const v = OM.summarizeMonth(S, ui.month), nw = netAt(ui.month);
       body = `<div class="card"><h3>${monthLabel(ui.month)} 가계 흐름</h3><table class="t"><tr><td>수입</td><td>${won(v.income)}</td></tr><tr><td>순소비</td><td>${won(v.spend)}</td></tr><tr><td>월 잉여</td><td class="${cls(v.surplus)}">${won(v.surplus)}</td></tr>
         <tr><td>공동지출 (개인 결제 포함)</td><td>${won(v.jointSpend)}</td></tr><tr><td>저축 (A / B / 공동)</td><td>${won(v.saveA)} / ${won(v.saveB)} / ${won(v.saveJ)}</td></tr><tr><td>거래 건수 (입력 확인)</td><td>${v.count} (${v.errors})</td></tr>
-        <tr><td>순자산</td><td>${a.status === "정상" ? won(a.net) : esc(a.status)}</td></tr><tr><td>정산</td><td>${esc(v.status)}</td></tr></table></div>
+        <tr><td>순자산</td><td>${nw == null ? "·" : won(nw)}</td></tr><tr><td>정산</td><td>${esc(v.status)}</td></tr></table></div>
         <div class="card"><h3>분류별 순소비</h3>${Object.entries(v.byCat).sort((x, y) => y[1] - x[1]).map(([c, x]) => `<div class="goal"><div class="row"><span>${CAT_ICON[c] || ""} ${esc(c)}</span><span>${won(x)}</span></div>${bar(v.spend ? x / v.spend : 0, "rose")}</div>`).join("") || `<div class="muted">없음</div>`}</div>`;
     } else {
       const y = OM.yearReport(S, ui.year);
       body = `<div class="chips wrap"><button class="chip" data-act="yprev">‹</button><b style="align-self:center">${ui.year}년</b><button class="chip" data-act="ynext">›</button></div>
         <div class="card"><h3>${ui.year}년 합계</h3><table class="t"><tr><td>수입</td><td>${won(y.income)}</td></tr><tr><td>순소비</td><td>${won(y.spend)}</td></tr><tr><td>잉여</td><td class="${cls(y.surplus)}">${won(y.surplus)}</td></tr><tr><td>입력 확인 거래</td><td>${y.errors}</td></tr></table></div>
         <div class="card"><h3>월별</h3><div class="tscroll"><table class="t yt"><tr><th>월</th><th>수입</th><th>순소비</th><th>잉여</th><th>순자산</th></tr>
-          ${y.rows.map((r) => `<tr><td>${+r.month.slice(5)}월</td>${r.count ? `<td>${won(r.income)}</td><td>${won(r.spend)}</td><td class="${cls(r.surplus)}">${won(r.surplus)}</td>` : `<td>·</td><td>·</td><td>·</td>`}<td>${r.assetStatus === "정상" ? won(r.net) : r.assetStatus === "미입력" ? "·" : esc(r.assetStatus)}</td></tr>`).join("")}</table></div></div>
+          ${y.rows.map((r) => `<tr><td>${+r.month.slice(5)}월</td>${r.count ? `<td>${won(r.income)}</td><td>${won(r.spend)}</td><td class="${cls(r.surplus)}">${won(r.surplus)}</td>` : `<td>·</td><td>·</td><td>·</td>`}<td>${(() => { const n = netAt(r.month); return n == null ? "·" : won(n); })()}</td></tr>`).join("")}</table></div></div>
         <div class="card"><h3>분류별 연간 순소비</h3>${Object.entries(y.cats).sort((a, b) => b[1] - a[1]).map(([c, x]) => `<div class="list-item"><span>${esc(c)}</span><span class="amt">${won(x)}</span></div>`).join("") || `<div class="muted">없음</div>`}</div>`;
     }
     return `<div class="seg"><button data-rseg="month" class="${ui.repSeg === "month" ? "on" : ""}">월간</button><button data-rseg="year" class="${ui.repSeg === "year" ? "on" : ""}">연간</button></div>${ui.repSeg === "month" ? `<div class="phead"><div class="pnav"><button data-act="mprev" aria-label="이전 달">${I("chevron-left")}</button><b>${monthLabel(ui.month)}</b><button data-act="mnext" aria-label="다음 달">${I("chevron-right")}</button></div></div>` : ""}${body}`;
@@ -10251,7 +10280,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     requestAnimationFrame(() => { clone.classList.remove("open"); clone.classList.add(cls || "leaving"); });
     setTimeout(() => host.remove(), ms + 60);
   }
-  function closeSheet() { const bg = $(".sheet-bg"); if (bg) ghostOut(bg); draft = null; kStash = null; kDirty = false; ui.catMore = false; if (location.hash.startsWith("#add")) history.replaceState(null, "", "#" + ui.tab); }
+  function closeSheet() { const bg = $(".sheet-bg"); if (bg) ghostOut(bg); draft = null; kStash = null; kDirty = false; ui.catMore = false; if (location.hash.startsWith("#add")) history.replaceState(history.state, "", "#" + ui.tab); }
   // 메뉴: 오른쪽에서 열리는 서랍, 배경 어두워짐, 배경·뒤로 가기·Esc로 닫기
   function openDrawer() {
     closeDrawer(true);
@@ -10270,8 +10299,34 @@ ${menuHTML()}</aside>`;
   }, { passive: false });
   function closeDrawer(now) { const bg = $(".drawer-bg"); if (!bg) return; if (now) bg.remove(); else ghostOut(bg); }
   // 휴대폰 '뒤로 가기'로 시트·메뉴 닫기: 열 때 기록을 하나 쌓고, 뒤로 가면 닫음
-  function overlayPush() { if (!(history.state && history.state.ov)) history.pushState({ ov: 1 }, "", location.hash || "#" + ui.tab); }
-  window.addEventListener("popstate", () => { if (kOpen()) { kEsc(); if ($(".sheet-bg")) overlayPush(); } else if ($(".drawer-bg")) closeDrawer(); else if ($(".sheet-bg")) { kTryClose(); if ($(".sheet-bg")) overlayPush(); } });
+  //  화면 이동도 기록을 하나씩 쌓아 '뒤로 가기'가 앞 화면으로 감(v0.18.0). n=홈에서 몇 번째 화면인지, ov=시트·메뉴용 기록
+  const H = { n: 0, ov: false, q: [], busy: 0 };
+  const hPath = () => { const s = [...(ui.stack || []), ui.tab]; return s[0] === "home" ? s : ["home", ...s]; };
+  function hRun() {
+    while (!H.busy && H.q.length) { const f = H.q.shift(); f(); }
+  }
+  function hBack(k) { H.q.push(() => { H.busy = setTimeout(() => { H.busy = 0; hRun(); }, 700); history.go(-k); }); }
+  function hSync() {      // 지금 화면 깊이에 브라우저 기록을 맞춤
+    H.q.push(() => {
+      const p = hPath(), D = p.length - 1, url = (i) => "#" + p[i];
+      if (D > H.n) { while (H.n < D) { H.n++; history[H.ov ? "replaceState" : "pushState"]({ n: H.n }, "", url(H.n)); H.ov = false; } }
+      else if (D < H.n) { const k = H.n - D + (H.ov ? 1 : 0); H.n = D; H.ov = false; hBack(k); H.q.push(() => history.replaceState({ n: H.n }, "", "#" + ui.tab)); }
+      else history.replaceState(H.ov ? { n: H.n, ov: 1 } : { n: H.n }, "", url(D));
+    }); hRun();
+  }
+  function overlayPush() { H.q.push(() => { if (H.ov) return; H.ov = true; history.pushState({ n: H.n, ov: 1 }, "", "#" + ui.tab); }); hRun(); }
+  function uiBack() { if (ui.tab === "homeedit") ui.hdraft = null; go((ui.stack || []).pop() || "home", { back: true }); }
+  function hPop(e) {
+    if (H.busy) { clearTimeout(H.busy); H.busy = 0; hRun(); return; }
+    const st = e.state || {}, n = st.n || 0, was = H.n, ov = H.ov; H.n = n; H.ov = !!st.ov;
+    if (kOpen()) { kEsc(); if ($(".sheet-bg")) overlayPush(); return; }
+    if ($(".drawer-bg")) return closeDrawer();
+    if ($(".sheet-bg")) { kTryClose(); if ($(".sheet-bg")) overlayPush(); return; }
+    if (H.ov || n > was) { const t = location.hash.slice(1); if (PAGES[t] && t !== ui.tab) go(t); return; }      // 앞으로 가기
+    if (ui.tab !== "home") return uiBack();
+    if (ov || n > 0) hBack(n + 1), hRun();      // 홈에서 남은 빈 기록은 건너뛰고 나감
+  }
+  window.addEventListener("popstate", hPop);
   document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("dseg")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); return; } if (e.key !== "Escape") return; if (kOpen()) kEsc(); else if ($(".drawer-bg")) closeDrawer(); else if ($(".sheet-bg")) kTryClose(); });
   // 키보드가 올라와도 시트가 화면 안에 머물도록(보이는 높이 기준)
   if (window.visualViewport) { const vv = () => document.documentElement.style.setProperty("--vvh", window.visualViewport.height + "px"); window.visualViewport.addEventListener("resize", () => { const t = document.activeElement; if (t && t.matches(".sheet .budadd input,.sheet #budRows input")) requestAnimationFrame(() => t.scrollIntoView({ block: "nearest" })); });      // 키보드가 올라온 뒤에도 적는 칸이 저장 버튼 위에 보이게
@@ -10903,11 +10958,12 @@ ${menuHTML()}</aside>`;
     if (k === "couple") { const m = OM.manageState(S).mode; return m === "single" ? "한 사람이 관리" : OM.MANAGE_LABEL[m].replace("해요", ""); }
     return "";
   }
+  const cafeLink = (cls, body) => `<a class="${cls}" href="${LINKS.cafe}" target="_blank" rel="noopener noreferrer">${body}</a>`;      // 새 창으로 열어 앱 화면은 그대로 둠
   const menuItem = (cur) => ([k, i, l]) => `<button class="mi ${cur === k ? "on" : ""}" data-mgo="${k}" ${PAGES[k] ? `data-tab="${k}"` : ""} ${cur === k ? 'aria-current="page"' : ""}>${I(i)}<span>${esc(l)}</span>${menuVal(k) ? `<small class="mv">${esc(menuVal(k))}</small>` : ""}</button>`;
   function menuHTML() {
     const p = S.profile; const dd = p.wedding ? OM.dateDiff(p.wedding, todayStr()) : null;
     return `<button class="mhead mprof" data-mgo="profile" data-tab="profile" aria-label="프로필·기념일">${avatar("A", 36)}${avatar("B", 36)}<span class="mn"><b>${namesHTML()}</b><small>${esc(nm(me()))}님으로 보는 중${dd != null && dd >= 0 ? ` · 결혼 D+${dd.toLocaleString("ko-KR")}` : ""}</small></span>${I("chevron-right")}</button>
-      <nav class="mgroups" aria-label="메뉴">${MENU.map((g) => `<section class="mg" data-mg="${g.id}">${g.label ? `<h3>${esc(g.label)}</h3>` : ""}${g.items.filter(([k]) => tabShown(k)).map(menuItem(curMenuKey())).join("")}</section>`).join("")}</nav>
+      <nav class="mgroups" aria-label="메뉴">${MENU.map((g) => `<section class="mg" data-mg="${g.id}">${g.label ? `<h3>${esc(g.label)}</h3>` : ""}${g.items.filter(([k]) => tabShown(k)).map(menuItem(curMenuKey())).join("")}${g.id === "etc" ? cafeLink("mi", `${I("users-round")}<span>쀼계부 공식카페</span><small class="mv">네이버 카페</small>`) : ""}</section>`).join("")}</nav>
       <div class="mver">${BRAND.name} · ${BRAND.edition} · ${esc(BRAND.version)}</div>`;
   }
   // v0.13 설정: 한 화면에서 이름과 지금 값을 보고 바로 들어감
@@ -10918,6 +10974,7 @@ ${menuHTML()}</aside>`;
   ];
   function settingsPage() {
     return `${top()}<main class="menupage setpage">${ptitle("settings", "설정")}${SETTINGS.map(([t, L], i) => `<section class="mg"><h3>${t}</h3><div class="mgc">${L.map(menuItem("")).join("")}${i === 2 && window.BBCloud ? `<button class="mi out" data-bb="logout">로그아웃</button>` : ""}</div></section>`).join("")}
+      <section class="mg"><h3>소식·문의</h3><div class="mgc">${cafeLink("mi", `${I("users-round")}<span>쀼계부 공식카페</span><small class="mv">네이버 카페</small>`)}</div></section>
       <div class="appinfo">${BRAND_ICON(44)}<div><b>${BRAND.name} · ${BRAND.edition}</b><br><span class="muted">${esc(BRAND.version)}</span></div></div></main>`;
   }
   function accountPage() { return `${top()}<main>${ptitle("shield", "로그인 및 보안")}${window.BBCloud ? window.BBCloud.accountCard() : `<div class="card flat muted">로그인 정보가 없어요</div>`}</main>`; }
@@ -10968,6 +11025,7 @@ ${menuHTML()}</aside>`;
     const row = (tab, icon, label, val) => `<button class="list-item hubrow" data-tab="${tab}"><span class="ic">${I(icon)}</span><span class="mid"><b>${esc(label)}</b><small>${esc(val)}</small></span><span class="chev">${I("chevron-right")}</span></button>`;
     const miss = OM.setupMissing(S);
     return `${top()}<main>${ptitle("user-round-cog", "부부 관리")}
+      ${inviteCard()}
       ${miss.length ? `<div class="status">확인할 항목 ${miss.length}개 · ${miss.map((k) => (k === "manage" ? "가계부 관리 권한" : "생활비 관리 방식")).join(", ")}</div>` : ""}
       <div class="card flat">${row("manage", "user-round-cog", "가계부 관리 권한", manageSummary())}${row("msettings", "scale", "생활비 관리 방식", livingSummary())}${row("allow", "coins", "개인 용돈", allowSummary())}
         ${row("privacy", "lock", "개인정보 공개 범위", privacySummary())}${row("gift", "heart-handshake", "자금이동·증여 검토", "부부 사이에 오간 돈 점검")}${row("mhistory", "history", "관리 방식 변경 이력", historySummary())}</div>
@@ -11013,7 +11071,7 @@ ${menuHTML()}</aside>`;
     if (keys.includes("preA")) pair("preA", "preB", "먼저 낼 개인 고정비");
     if (keys.includes("fixA")) pair("fixA", "fixB", "매달 내는 금액");
     if (keys.includes("joint")) rows.push(`<tr><td>한 달 공동생활비</td><td colspan="2">${amtTxt(s.joint)}</td></tr>`);
-    if (L.basis) rows.push(`<tr><td>나누는 기준</td><td colspan="2">${esc(OM.BASIS_LABEL[s.basis || "자동"])}${s.basis === "직접비율" && typeof s.ratioA === "number" ? ` · ${esc(nm("A"))} ${Math.round(s.ratioA * 100)}%` : ""}</td></tr>`);
+    if (L.basis) rows.push(`<tr><td>나누는 기준</td><td colspan="2">${esc(OM.basisLabel(s))}${s.basis === "직접비율" && typeof s.ratioA === "number" ? ` · ${esc(nm("A"))} ${Math.round(s.ratioA * 100)}%` : ""}</td></tr>`);
     if (L.code === "M4" && s.incA > 0 && s.incB > 0 && s.joint > 0) { const t = OM.targets(s); rows.push(`<tr><td>각자 낼 금액</td><td>${esc(nm("A"))} ${won(t.ta)}</td><td>${esc(nm("B"))} ${won(t.tb)}</td></tr>`); }
     return rows.length ? `<table class="t lv">${rows.join("")}</table>` : `<p class="note">금액 없이 함께 쓴 생활비만 나눠요.</p>`;
   }
@@ -11049,7 +11107,7 @@ ${menuHTML()}</aside>`;
     return `<h2><span class="sht"><button class="sback" data-act="livingBack" aria-label="방식 다시 고르기">${I("chevron-left")}</button>${esc(L.title)}</span><button data-act="close" aria-label="닫기">✕</button></h2>
       ${keys.includes("incA") ? grp("incA", "incB", "월 소득") : ""}${keys.includes("preA") ? grp("preA", "preB", "먼저 낼 개인 고정비", true) : ""}${keys.includes("fixA") ? grp("fixA", "fixB", "매달 내는 금액", L.code === "M6" && r.basis !== "자동") : ""}
       ${keys.includes("joint") ? `<div class="f"><label class="gl">한 달 공동생활비</label><input id="lv_joint" class="money" inputmode="numeric" placeholder="입력 전" value="${r.joint == null || r.joint === "" ? "" : Number(r.joint).toLocaleString("ko-KR")}"></div>` : ""}
-      ${L.basis ? `<div class="f"><label class="gl">함께 쓴 생활비를 나누는 기준</label><div class="chips wrap">${["자동", "반반", "직접비율", "정산 안 함"].map((b) => `<button class="chip ${(r.basis || "자동") === b ? "on" : ""}" data-lbasis="${b}">${esc(OM.BASIS_LABEL[b])}</button>`).join("")}</div>
+      ${L.basis ? `<div class="f"><label class="gl">함께 쓴 생활비를 나누는 기준</label><div class="chips wrap">${(L.code === "M5" ? ["반반", "직접비율", "정산 안 함"] : ["자동", "반반", "직접비율", "정산 안 함"]).map((b) => `<button class="chip ${(L.code === "M5" && (r.basis || "자동") === "자동" ? "정산 안 함" : r.basis || "자동") === b ? "on" : ""}" data-lbasis="${b}">${esc(OM.BASIS_LABEL[b])}</button>`).join("")}</div>
         ${r.basis === "직접비율" ? `<div class="two"><div><label>${esc(nm("A"))} 부담 %</label><input id="lv_ratio" inputmode="numeric" value="${typeof r.ratioA === "number" ? Math.round(r.ratioA * 100) : ""}" placeholder="예: 60"></div><div><label>${esc(nm("B"))}</label><input disabled value="${typeof r.ratioA === "number" ? 100 - Math.round(r.ratioA * 100) + "%" : ""}"></div></div>` : ""}</div>` : ""}
       ${ex}${!L.need.length && !L.opt.length && !L.basis ? "" : `<p class="note keep">모르는 금액은 비워 두세요. 0원으로 계산하지 않고, 넣기 전에는 정산을 확정하지 않아요.</p>`}
       <div class="f two"><div><label class="gl">적용 시작</label><input id="lv_month" type="month" value="${esc(r.month)}"></div><div><label class="gl">기간</label><div class="chips">${["계속", "이번 달만"].map((a) => `<button class="chip ${r.apply === a ? "on" : ""}" data-lapply="${a}">${a === "계속" ? "계속" : "이번 달만"}</button>`).join("")}</div></div></div>
@@ -11165,15 +11223,14 @@ ${menuHTML()}</aside>`;
   function supportPage() {
     const faq = [["인터넷이 끊기면 어떻게 되나요?", "바꾼 내용은 이 기기에 남아 있다가 다시 연결되면 바꾼 것만 올라가요. 배우자가 그사이 고친 기록은 그대로 있어요."], ["식비·외식·장보기는 어떻게 나누나요?", "장보기는 마트·식재료, 외식은 식당·배달이에요. 나누지 않으려면 식비 하나만 쓰면 돼요."], ["배우자가 내 비공개 항목을 볼 수 있나요?", "나만 보기 항목은 합계·검색·알림·내보내기에도 나오지 않아요."], ["관리 방식은 나중에 바꿀 수 있나요?", "메뉴 > 부부 관리에서 언제든 바꿀 수 있어요. 지난 달 정산은 그대로예요."], ["가계부 시작일은 어디서 바꾸나요?", "설정 > 가계부 기간에서 바꿔요."]];
     return `${top()}<main>${ptitle("life-buoy", "도움말")}<div class="card flat"><button class="list-item hubrow" data-mgo="intro"><span class="ic">${I("sparkles")}</span><span class="mid"><b>쀼계부 소개 다시 보기</b></span><span class="chev">${I("chevron-right")}</span></button></div><div class="card flat">${faq.map(([q, a]) => `<details class="faq"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}</div>
-      <div class="card flat"><div class="list-item"><span>문의하기</span><span class="muted">준비 중</span></div><div class="list-item"><span>앱 버전</span><span class="muted">${esc(BRAND.version)}</span></div></div></main>`;
+      <div class="card flat">${cafeLink("list-item hubrow", `<span class="ic">${I("users-round")}</span><span class="mid"><b>공식카페에서 물어보기</b><small>궁금한 점·불편한 점을 남겨 주세요</small></span><span class="chev">${I("chevron-right")}</span>`)}<div class="list-item"><span>앱 버전</span><span class="muted">${esc(BRAND.version)}</span></div></div></main>`;
   }
 
   // ---------- 최초 실행 온보딩: 한 화면에 질문 하나, 진행률, 이전 단계 값 유지, 중간에 닫아도 이어하기
   const ONB_KEY = () => "om.onb." + me();
   function onbDraft() {
-    if (ui.onb && ui.onb.who === me()) return ui.onb;
+    const flow = OM.onboardingFor(DB, me()); if (ui.onb && ui.onb.who === me() && ui.onb.flow === flow) return ui.onb;
     let d = null; try { d = JSON.parse(localStorage.getItem(ONB_KEY()) || "null"); } catch (e) {}
-    const flow = OM.onboardingFor(DB, me());
     if (!d || d.flow !== flow) d = { flow, step: 0, name: (S.profile[me()] || {}).name || "", spouse: (S.profile[other()] || {}).name || "", manage: "", manager: "", living: "", periodMode: "calendar", day: 1 };
     d.who = me(); ui.onb = d; return d;
   }
@@ -11906,7 +11963,7 @@ ${menuHTML()}</aside>`;
     if (!MONTH_TABS.includes(ui.tab) && MONTH_TABS.includes(prev)) ui.viewMonth = ui.month;
     if (NOW_TABS.includes(ui.tab)) ui.month = ui.cardMonth && ui.tab === "cards" ? ui.cardMonth : todayStr().slice(0, 7);
     else if (MONTH_TABS.includes(ui.tab) && !MONTH_TABS.includes(prev) && ui.viewMonth) ui.month = ui.viewMonth;
-    history.replaceState(null, "", "#" + ui.tab); render();
+    hSync(); render();
   }
   function setChips(btn, key) { btn.parentElement.querySelectorAll(`[data-d="${key}"]`).forEach((x) => x.classList.toggle("on", x === btn)); }
   const num = (s) => { const x = String(s == null ? "" : s).replace(/[^\d]/g, ""); return x === "" ? null : parseInt(x, 10); };
@@ -11951,7 +12008,7 @@ ${menuHTML()}</aside>`;
     if (ds.onbd) { onbRead(); if (ds.onbd === "1") { ui.onb.day = 1; ui.onb.periodMode = "calendar"; } else { ui.onb.day = +ui.onb.day > 1 ? ui.onb.day : 25; ui.onb.periodMode = ui.onb.periodMode === "payday" ? "payday" : "day"; } onbKeep(); ui.keepScroll = true; return render(); }
     if (ds.onbgo !== undefined) { onbRead(); const to = +ds.onbgo; ui.onb.step = to; ui.onbDir = "back"; onbKeep(); render(); ui.onbDir = ""; return; }
     // 생활비 관리 방식
-    if (ds.living) { draft.rec.mode = OM.LIVING.find((x) => x.code === ds.living).mode; return sheet(livingSheet()); }
+    if (ds.living) { const r = draft.rec, was = (OM.livingOf(r.mode) || {}).code; r.mode = OM.LIVING.find((x) => x.code === ds.living).mode; if (was !== ds.living && (r.basis || "자동") === (was ? OM.newBasis(was) : "자동")) r.basis = OM.newBasis(ds.living); return sheet(livingSheet()); }
     if (ds.lbasis) { readLiving(); draft.rec.basis = ds.lbasis; return sheet(livingSheet()); }
     if (ds.lapply) { if (draft.kind === "living") readLiving(); else readAllow(); draft.rec.apply = ds.lapply; return sheet(draft.kind === "living" ? livingSheet() : allowSheet()); }
     if (ds.cseg2) ui.cardSeg = ds.cseg2;
@@ -12234,6 +12291,7 @@ ${menuHTML()}</aside>`;
         closeSheet(); save(ds.v === "in" ? "등록한 잔액에 이미 들어 있는 거래로 계산해요" : "등록한 뒤 거래로 잔액에 더했어요"); return baseAsk(ds.id); }
       case "issueGo": { const g = ds.go; closeSheet(); return go(g); }
       case "drawerClose": return closeDrawer();
+      case "invHide": localStorage.setItem(INVHIDE(), "1"); ui.keepScroll = true; toast("설정의 부부 관리에서 언제든 초대할 수 있어요"); return render();
       case "back": return go((ui.stack || []).pop() || "home", { back: true });
       case "consentOn": case "consentOff": { const on = ds.act === "consentOn"; S.manage = OM.setConsent(S, me(), on); ui.keepScroll = true; return save(on ? "다시 동의했어요 · 언제든 철회할 수 있어요" : "위임을 철회했어요 · 새 방식은 따로 정해요"); }
       case "mgPropose": { const d = ui.mgDraft; if (!d) return; S.manage = OM.proposeManage(S, me(), d.mode, d.manager); ui.mgDraft = null; ui.keepScroll = true; return save(`제안했어요 · ${nm(other())}님이 동의하면 바뀌어요`); }
@@ -12608,8 +12666,8 @@ ${menuHTML()}</aside>`;
 
 
   // 주소로는 화면만 고를 수 있음(기록을 만들거나 바꾸거나 지우는 주소 명령은 없음)
-  function boot() { const h = location.hash.slice(1); applyHash(h); render(); if (h === "add" && me()) openTx(null); }
-  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (!h || h === "add") return; applyHash(h); closeSheet(); render(); });
+  function boot() { const h = location.hash.slice(1); applyHash(h); const s = history.state || {}; H.n = s.n || 0; H.ov = !!s.ov; if (!H.n && ui.tab !== "home") history.replaceState({ n: 0 }, "", "#home"); hSync(); render(); if (h === "add" && me()) openTx(null); }
+  window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (!h || h === "add" || h === ui.tab) return; applyHash(h); closeSheet(); render(); });
   boot();
 })();
 </script>
@@ -12694,7 +12752,7 @@ ${menuHTML()}</aside>`;
       <div style="text-align:left;margin-top:18px">
         <div class="f"><label for="bbName">내 이름(배우자에게 보여요)</label><input id="bbName" maxlength="20" autocomplete="nickname"></div>
         <button class="btn" data-bbhh="new">새 가계부 만들기</button>
-        <p class="note" style="text-align:center;margin-top:18px">배우자가 먼저 만들었다면 받은 초대 코드를 넣어요</p>
+        <p class="note" style="text-align:center;margin-top:18px">배우자가 이미 만들었다면 새로 만들지 말고,<br>받은 초대 코드로 연결해 주세요</p>
         <div class="f"><label for="bbCode">초대 코드 6자리</label><input id="bbCode" maxlength="6" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:4px"></div>
         <button class="btn sub" data-bbhh="join">초대 코드로 연결하기</button>
         <button class="btn sub" data-bbhh="out" style="margin-top:22px">다른 계정으로 로그인</button>
@@ -12703,6 +12761,7 @@ ${menuHTML()}</aside>`;
       const k = b.dataset.bbhh;
       if (k === "out") { await sb.auth.signOut(); return authPage("login"); }
       const name = $("#bbName").value.trim();
+      if (k === "new" && $("#bbCode").value.trim()) return msg("초대 코드를 넣으셨네요. 아래 '초대 코드로 연결하기'를 눌러 주세요", true);
       busy(true); msg(k === "new" ? "만드는 중…" : "연결하는 중…");
       try {
         let r;
@@ -12967,6 +13026,20 @@ ${menuHTML()}</aside>`;
       st.started = false; await sb.auth.signOut();      // 못 올린 기록(PEND·CONF)은 지우지 않음
       clearTimeout(snapT); await snapDB("del", st.user.id); try { localStorage.removeItem(KEY); sessionStorage.removeItem("om.me"); } catch (x) {} location.reload();
     }
+    if (b.dataset.bb === "invite") {
+      const url = location.origin + location.pathname, text = `쀼계부 같이 써요!\n1. 이 주소를 열고 가입해요\n2. 초대 코드 ${st.info.invite} 를 넣고 '초대 코드로 연결하기'를 눌러요`;
+      if (navigator.share) { try { await navigator.share({ title: "쀼계부 초대", text, url }); return; } catch (x) { if (x && x.name === "AbortError") return; } }
+      try { await navigator.clipboard.writeText(text + "\n" + url); b.textContent = "초대 글을 복사했어요"; } catch (x) { b.textContent = "코드 " + st.info.invite; }
+      return;
+    }
+    if (b.dataset.bb === "joinCode") {      // 실수로 새 가계부를 만든 배우자: 빈 가계부일 때만 초대받은 가계부로 옮김(서버가 확인)
+      const say = (t) => { const m = $("#bbJoinMsg"); if (m) m.textContent = t; }, code = ($("#bbJoinCode") || {}).value.trim(); if (code.length !== 6) return say("초대 코드 6자리를 넣어 주세요");
+      b.disabled = true; say("연결하는 중…"); await flush(); if (waiting()) { b.disabled = false; return say("아직 저장 중인 내용이 있어요. 인터넷을 확인하고 다시 눌러 주세요"); }
+      const db = LS.get(KEY), name = ((((db || {}).profile || {})[st.me] || {}).name || (st.info || {}).name || "").slice(0, 20);
+      let r; try { r = await sb.rpc("bb_join", { p_code: code, p_name: name }); } catch (x) { r = { error: x }; }
+      if (r.error) { b.disabled = false; return say(KOR(r.error)); }
+      st.started = false; clearTimeout(snapT); await snapDB("del", st.user.id); sessionStorage.setItem("bb.newbie", name); try { localStorage.removeItem(KEY); } catch (x) {} return location.reload();
+    }
     if (b.dataset.bb === "copy") { try { await navigator.clipboard.writeText(st.info.invite); b.textContent = "복사했어요"; } catch (x) { b.textContent = st.info.invite; } }
   });
 
@@ -13010,6 +13083,7 @@ ${menuHTML()}</aside>`;
   }
   async function start(snap) {
     st.hh = st.info.household_id; st.me = st.info.slot;
+    { const n = sessionStorage.getItem("bb.newbie"); if (n != null) { sessionStorage.removeItem("bb.newbie"); st.newbie = true; st.pendingName = n; } }
     KEY = "bb.db." + st.user.id; DIRTY = "bb.dirty." + st.user.id; PEND = "bb.pend." + st.user.id; CONF = "bb.conf." + st.user.id; window.BB_KEY = KEY;
     try { const old = localStorage.getItem(OLD_KEY); if (old != null) { if (localStorage.getItem("bb.dirty") === st.hh + "|" + st.me && !localStorage.getItem(KEY)) { rawSet.call(localStorage, KEY, old); rawSet.call(localStorage, DIRTY, st.hh + "|" + st.me); } localStorage.removeItem(OLD_KEY); localStorage.removeItem("bb.dirty"); } } catch (e) {}   // v0.9.0 공용 키에서 옮김
     page(`<p class="muted">가계부를 불러오는 중…</p>`, true);
@@ -13026,6 +13100,7 @@ ${menuHTML()}</aside>`;
     if (st.rows.size && st.pendingName && db.profile && db.profile[st.me] && !db.profile[st.me].name) { db.profile[st.me].name = st.pendingName; named = true; }
     // v0.12.3: 새로 가입한 사람의 처음 색은 로즈(이미 쓰던 사람은 건드리지 않음)
     if ((fresh || st.newbie) && db.profile && db.profile[st.me] && !db.profile[st.me].baseTheme) { db.profile[st.me].baseTheme = "rose"; named = true; }
+    if (st.newbie && st.me === "B" && db.setup && db.setup.migrated && db.profile && db.profile.B) { Object.assign(db.profile.B, { onboarded: false, joined: true }); named = true; }      // v0.18.0: 이미 쓰던 가계부에 초대받아 들어온 사람도 소개·이름 확인을 봄
     const first = JSON.stringify(db); keepDB(first);
     rawSet.call(sessionStorage, "om.me", st.me);
     // 앱 저장 가로채기
@@ -13043,7 +13118,7 @@ ${menuHTML()}</aside>`;
     window.addEventListener("beforeunload", (e) => { if (st.lost) { e.preventDefault(); e.returnValue = ""; } });
     window.addEventListener("online", () => { clearTimeout(st.retry); resync(); flush(); loadFx(); });
     window.addEventListener("offline", () => { st.bad = ""; setStatus("fail"); });
-    window.BBCloud = { get hh() { return st.hh || ""; }, accountCard, peek: (coll, rkey) => { if (st.pend.has(RID(coll, rkey))) return undefined; const r = st.rows.get(RID(coll, rkey)); return r ? r.data : null; }, /* 상대의 최신 내용을 이미 보여 주고 바꾸기로 한 기록: 그 내용을 본 것으로 침(두 번 묻지 않게) */ seen: (coll, rkey) => { const r = st.rows.get(RID(coll, rkey)); if (r && !st.pend.has(RID(coll, rkey))) st.app.set(RID(coll, rkey), { ...r }); }, get me() { return st.me; }, flush, status: () => st.status, /* 방금 저장한 것이 지금 어디까지 저장됐나 */ kept: () => (st.lost ? "lost" : hold ? "device" : "") };
+    window.BBCloud = { get hh() { return st.hh || ""; }, get invite() { const i = st.info || {}; return !i.partner && i.invite ? i.invite : ""; }, accountCard, peek: (coll, rkey) => { if (st.pend.has(RID(coll, rkey))) return undefined; const r = st.rows.get(RID(coll, rkey)); return r ? r.data : null; }, /* 상대의 최신 내용을 이미 보여 주고 바꾸기로 한 기록: 그 내용을 본 것으로 침(두 번 묻지 않게) */ seen: (coll, rkey) => { const r = st.rows.get(RID(coll, rkey)); if (r && !st.pend.has(RID(coll, rkey))) st.app.set(RID(coll, rkey), { ...r }); }, get me() { return st.me; }, flush, status: () => st.status, /* 방금 저장한 것이 지금 어디까지 저장됐나 */ kept: () => (st.lost ? "lost" : hold ? "device" : "") };
     try { fxApply(JSON.parse(localStorage.getItem("bb.fx") || "null")); } catch (e) {}
     // 앱 시작
     $("#app").innerHTML = "";
