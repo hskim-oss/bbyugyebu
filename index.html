@@ -2356,7 +2356,6 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     if (!other || txError(t)) return w;
     if (t.toSpouse) {
       if (t.amount >= cfg.single) w.push(`배우자에게 ${t.amount.toLocaleString("ko-KR")}원 이동: 용도를 기록해 두면 연말 검토가 쉬워요`);
-      else w.push("배우자에게 보낸 돈은 '자금이동'에 함께 기록돼요");
     }
     if (t.assetId) {
       const a = assetAt(state, t.assetId, t.date);
@@ -3953,12 +3952,16 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     if (k === "이체") {
       // QA-1221 T01: 출금 쪽은 꼭 고름(등록한 계좌 또는 '등록 안 한 계좌'를 명시). 등록 안 한 쪽은 ext로 표시 → 그 쪽 잔액은 계산에 없음
       const fExt = inp.from === "ext", tExt = inp.to === "ext";
-      const f = fExt ? null : resolve(state, inp.from), t = tExt ? null : resolve(state, inp.to);
+      const f = fExt ? null : resolve(state, inp.from);
+      // v0.9.5: 입금 쪽 "spouse" = 배우자 통장인데 목록에 없는 것(등록 전·비공개). 주인만 알고 계좌는 모름 → 유형은 통장 주인으로 자동 판정, 그 통장 잔액은 계산에 없음
+      const tSp = inp.to === "spouse" ? otherOf(f && f.owner !== "공동" ? f.owner : viewer) : null;
+      const t = tExt ? null : tSp ? { kind: "spouse", owner: tSp, id: null } : resolve(state, inp.to);
+      if (tSp && f && f.kind === "loan") return { ok: false, why: "대출금이 들어온 통장을 골라 주세요" };
       if (!f && !t) return { ok: false, why: "출금 계좌와 입금 계좌를 골라 주세요" };
       if (fExt && tExt) return { ok: false, why: "둘 중 한 쪽은 등록한 계좌를 골라 주세요" };
       if (f && t && f.kind === t.kind && f.id === t.id) return { ok: false, why: "같은 계좌끼리는 옮길 수 없어요" };
       if (!f && !fExt) return { ok: false, why: t && t.kind === "card" ? "카드값이 나간 통장을 골라 주세요(등록하지 않은 통장이면 '등록 안 한 계좌')" : "출금 계좌를 골라 주세요(등록하지 않은 계좌면 '등록 안 한 계좌')" };
-      const ext = fExt ? "from" : !t ? "to" : null;
+      const ext = fExt ? "from" : !t || tSp ? "to" : null;
       const tx = { ...base, category: null, ...(ext ? { ext } : {}) };
       if (f && f.kind === "acct") tx.accountId = f.id;
       const P = inp.purpose || "";
@@ -3999,7 +4002,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
       const personal = w !== "공동" && !!fo;
       if (personal && P === "배우자에게 송금") { Object.assign(tx, { type: "이체", wallet: w, scope: "개인", toSpouse: true }); return { ok: true, tx, note: "배우자에게 보낸 돈은 자금이동 검토에 함께 기록돼요" }; }
       if (personal && P === "공동통장 입금") { Object.assign(tx, { type: "공동입금", wallet: w, scope: "공동" }); return { ok: true, tx }; }
-      return { ok: false, ask: ["계좌 간 이동", "저축·적금", "연금저축", "투자", ...(personal ? ["공동통장 입금", "배우자에게 송금"] : [])], why: "받는 계좌가 등록돼 있지 않아요. 목적을 골라 주세요" };
+      return { ok: false, ask: ["계좌 간 이동", "저축·적금", "연금저축", "투자", ...(personal ? ["공동통장 입금"] : [])], why: "받는 계좌가 등록돼 있지 않아요. 목적을 골라 주세요" };
     }
     return { ok: false, why: "수입·지출·이체 중에 골라 주세요" };
   }
@@ -4020,6 +4023,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     if (k === "이체") {
       inp.from = t.type === "대출실행" && t.assetId ? "loan:" + t.assetId : t.accountId ? "acct:" + t.accountId : null;
       inp.to = t.type === "카드대금" && t.cardId ? "card:" + t.cardId : t.type === "원금상환" && t.assetId ? "loan:" + t.assetId : t.type === "대출실행" ? (t.accountId ? "acct:" + t.accountId : null) : t.toAccountId ? "acct:" + t.toAccountId : null;   // v0.8.2: 대출 받음은 받은 통장이 accountId
+      if (!inp.to && t.toSpouse) inp.to = "spouse";
       inp.purpose = { 용돈지급: "용돈 지급", 공동반환: "생활비 반환" }[t.type] || "";
     }
     return inp;
@@ -4215,6 +4219,12 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     if (list.length === 1) return { ref: list[0], candidates: list };
     return { ref: null, candidates: list, why: list.length ? "같은 금융기관에 여러 개가 있어요. 어느 것인지 골라 주세요" : "등록된 계좌·카드 중 맞는 게 없어요" };
   }
+  // 통장에 찍힌 이름이 배우자인지: 이름 그대로이거나 앞에 성(1~2자)만 붙은 경우만(가게 이름과 섞이지 않게)
+  function spouseNamed(state, viewer, text) {
+    const clean = (x) => String(x || "").replace(/\s+|님$/g, "");
+    const n = clean(((state.profile || {})[otherOf(viewer)] || {}).name), s = clean(text);
+    return n.length >= 2 && !/^배우자/.test(n) && s.endsWith(n) && s.length - n.length <= 2;
+  }
   function alertToInput(state, viewer, text, year) {
     const p = parseAlert(text);
     if (p && p.blocked) return { ok: false, blocked: true, why: "인증번호·비밀번호가 든 문구는 읽지 않아요" };
@@ -4224,6 +4234,17 @@ html[data-motion="min"] .scard .sbar i{animation:none}
     const sug = p.merchant ? suggestFor(state, viewer, p.merchant) : { cat: null };
     // 은행 출금·입금은 소비·수입으로 미리 정하지 않음: 카드대금·계좌 이동·저축·급여일 수 있어 사용자가 유형을 고름
     if (p.kind === "출금" || p.kind === "입금") {
+      // v0.9.5: 상대 이름이 배우자면 유형을 묻지 않고 배우자 이체로(저장 전 확인은 그대로). 받은 쪽은 보낸 사람이 한 번만 기록
+      if (spouseNamed(state, viewer, p.merchant)) {
+        const o = otherOf(viewer), base = { kind: "이체", amount: p.amount, date, time: p.time, merchant: p.merchant, category: null, account: m.ref };
+        if (p.kind === "출금") {
+          const L = meansFor(state, viewer, "to").filter((ref) => { const r = resolve(state, ref); return r && r.kind === "acct" && r.owner === o && !SAVE_CATS.has(r.acct.category) && r.acct.purpose !== "용돈"; });
+          return { ok: true, parsed: p, input: { ...base, from: m.ref, to: L.length === 1 ? L[0] : L.length ? null : "spouse" }, needConfirm: !m.ref || L.length > 1 || !date, candidates: m.candidates, why: !m.ref ? m.why : L.length > 1 ? "배우자 이체예요. 받은 통장을 골라 주세요" : "" };
+        }
+        const mine = (x) => x.toSpouse && x.wallet === o && x.date === date && x.amount === p.amount;
+        const done = (state.tx || []).some(mine);
+        return { ok: false, why: done ? "배우자가 보낸 돈으로 이미 기록돼 있어요" : "배우자가 보낸 돈이에요. 보낸 사람이 이체로 기록하면 받은 통장에도 함께 반영돼요" };
+      }
       const inp = { kind: null, amount: p.amount, date, time: p.time, merchant: p.merchant, category: null, account: m.ref, side: p.kind === "출금" ? "from" : "into" };
       return { ok: true, parsed: p, input: inp, needKind: true, needConfirm: true, candidates: m.candidates, why: p.kind === "출금" ? "어떤 출금인지 골라 주세요(지출·이체·카드대금)" : "어떤 입금인지 골라 주세요(수입·내 계좌 이동)" };
     }
@@ -5793,6 +5814,8 @@ html[data-motion="min"] .scard .sbar i{animation:none}
       if (!rf) { const o = fromOwner || viewer; const r = byOwner(ents, o, isFlow, rt && rt.ref ? [rt.ref] : []); rf = { ...r, st: r.st === "none" ? "missing" : !fromOwner && r.st === "guess" ? "guess" : r.st }; }
       if (!rt && toOwner) { const r = byOwner(ents, toOwner, isFlow, rf && rf.ref ? [rf.ref] : []); rt = { ...r, st: r.st === "none" ? "missing" : r.st }; }
       if (!rt && CARDPAY.test(s0)) { const r = byOwner(ents, fromOwner || viewer, (e) => e.kind === "card" && e.cardType !== "체크"); rt = { ...r, st: r.st === "none" ? "missing" : r.st }; }
+      // v0.9.5: 배우자에게 보낸 돈인데 배우자 통장이 목록에 없으면(등록 전·비공개) '배우자 통장'으로 채움
+      if (toOwner === other || (tp && tp.owner === other)) { if (rt && !rt.ref && !rt.cands.length && (!rf || !rf.ref || (OM.resolve(state, rf.ref) || {}).owner !== other)) rt = { ref: "spouse", st: "ok", cands: [] }; }
       // 현금 인출: 받는 쪽은 현금(등록한 현금 항목이 없으면 비워 두고 고르게 함)
       if (wd && (!rt || !rt.ref)) { const cash = ents.filter((e) => e.kind === "acct" && (e.cat === "현금" || e.inst === "cash") && (e.owner === (fromOwner || viewer) || e.owner === "공동")).map((e) => e.ref);
         rt = { ref: cash.length === 1 ? cash[0] : null, st: cash.length === 1 ? "guess" : "missing", cands: cash }; }
@@ -6358,7 +6381,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY || "ourmoney.proto.v4";
   const OLD_KEYS = ["ourmoney.proto.v3", "ourmoney.proto.v2"];   // 이전 버전 저장소: 읽어서 옮기고 원본은 남겨 둠
   const LAB = (() => { try { return /[?&]lab=1/.test(location.search) || localStorage.getItem("om.lab") === "1"; } catch (e) { return false; } })();   // 검증 안 된 엑셀 자동 가져오기는 실험 모드에서만
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.6 (서버 연결 시험판)" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.7 (서버 연결 시험판)" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -7604,6 +7627,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const tabOf = (o) => (o === "공동" ? "공동" : o === me() ? "나" : "배우자");
     const firstOf = (purpose, o, pick) => OM.meansFor(S, me(), purpose, tabOf(o)).find((r) => !pick || pick(r));
     if (!d.from && d.ext === "from" && d.id) d.from = "ext";
+    if (!d.to && d.toSpouse && !d.toAccountId) d.to = "spouse";
     if (!d.to && d.ext === "to" && d.id) d.to = "ext";
     if (!d.from) d.from = d.accountId ? "acct:" + d.accountId : d.type === "대출실행" && d.assetId ? "loan:" + d.assetId : firstOf("from", d.type === "공동입금" ? d.wallet : d.wallet) || null;
     if (!d.to) {
@@ -7620,9 +7644,13 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     return `<button class="mchip ${on ? "on" : ""}" data-${attr}="${esc(ref)}" aria-pressed="${on ? "true" : "false"}">${instDot(m.inst)}<span class="mt"><b>${esc(m.label)}</b><small>${esc(m.sub || "")}${who}</small></span></button>`;
   }
   function meansRow(label, purpose, attr, cur, extra) {
-    const tab = ui.txTab && ui.txTab !== "전체" ? ui.txTab : null;
+    const tab = attr !== "to" && ui.txTab && ui.txTab !== "전체" ? ui.txTab : null;      // v0.9.5: 받는 통장은 탭과 상관없이 배우자·공동 통장까지 모두 보임
     let list = OM.meansFor(S, me(), purpose, tab); if (tab && !list.length) list = OM.meansFor(S, me(), purpose);
-    if (cur && !list.includes(cur)) list = [cur, ...list];
+    if (cur && cur !== "ext" && cur !== "spouse" && !list.includes(cur)) list = [cur, ...list];
+    if (attr === "to" && draft.from) list = list.filter((r) => r !== draft.from || r === cur);
+    // 받는 통장이 배우자 것인데 목록에 없을 때(등록 전·비공개): 통장 주인만 고르면 배우자 이체로 자동 인식
+    if (attr === "to") { const f = OM.resolve(S, draft.from); const o = f && f.owner !== "공동" ? (f.owner === "A" ? "B" : "A") : other();
+      if (o === other() || cur === "spouse") { const has = list.some((r) => (OM.resolve(S, r) || {}).owner === o); extra = `<button class="mchip ${cur === "spouse" ? "on" : ""}" data-to="spouse" aria-pressed="${cur === "spouse"}"><span class="mt"><b>${esc(nm(o))}${has ? "의 다른" : ""} 통장</b><small>${has ? "목록에 없을 때" : "등록 전이거나 비공개"}</small></span></button>`; } }
     return `<div class="f"><label>${label}</label><div class="mrow">${list.map((ref) => meansChip(ref, cur === ref, attr)).join("")}
       ${extra || ""}${attr === "from" || attr === "to" ? `<button class="mchip ${cur === "ext" ? "on" : ""}" data-${attr}="ext" aria-pressed="${cur === "ext"}"><span class="mt"><b>등록 안 한 계좌</b><small>잔액 계산에서 빠져요</small></span></button>` : ""}<button class="mchip add" data-act="paysPage">${I("plus")}<span class="mt"><b>추가</b></span></button></div></div>`;
   }
@@ -7675,18 +7703,18 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       ${k === "지출" ? meansRow("결제수단" + nlMark("means"), "spend", "means", d.means) : k === "수입" ? meansRow("입금 계좌" + nlMark("into"), "in", "into", d.into) : meansRow("출금 계좌" + nlMark("from"), "from", "from", d.from) + meansRow("입금 계좌" + nlMark("to"), "to", "to", d.to)}
       ${fxFields(d, tx)}
       ${savAsk(d, cls5) ? `<div class="f savask"><label>${I("lock")} 용돈과 다른 돈이 함께 있는 계좌예요. 이 계좌를 어떻게 보여 줄까요?</label><div class="chips wrap">${chip("savVis", "private", "나만 보기")}${chip("savVis", "all", "배우자에게도 공개")}</div></div>` : ""}
-      ${!cls5.ok && cls5.ask ? `<div class="f"><label>${esc(cls5.why)}</label><div class="chips wrap">${cls5.ask.map((x) => chip("purposeT", x, x)).join("")}</div></div>` : ""}
+      ${!cls5.ok && cls5.ask && d.to ? `<div class="f"><label>${esc(cls5.why)}</label><div class="chips wrap">${cls5.ask.map((x) => chip("purposeT", x, x)).join("")}</div></div>` : ""}
       ${k === "지출" && personal ? `<div class="chips wrap tog">${tog("shared", "공동생활비", "users")}${tog("allowance", "용돈에서", "wallet")}</div>` : ""}
       <div class="f ${nlNeed("date") ? "nldate" : ""}">${d.nl && nlNeed("date") ? `<label>날짜${nlMark("date")}</label>${nlDateCand(d)}` : ""}<div class="chips wrap">${[[t0, "오늘"], [shiftDay(t0, -1), "어제"], [shiftDay(t0, -2), "그제"]].map(([v, l]) => `<button class="chip ${d.date === v ? "on" : ""}" data-d="date" data-val="${v}">${l}</button>`).join("")}
         <input id="date" type="date" value="${esc(d.date)}" class="dateinp" aria-label="날짜"></div></div>
       <div class="f">${k === "지출" ? `<input id="merchant" autocomplete="off" placeholder="가게·메모 (선택)" value="${esc(d.merchant)}" aria-label="가게 이름"><div class="sug" id="sug">${sugHTML(OM.merchantSuggest(S, d.merchant, 6))}</div>` : `<input id="memo" placeholder="메모 (선택)" value="${esc(d.memo)}" aria-label="메모">`}</div>
       ${pre ? `<div class="txpre">${pre}</div>` : ""}
-      <details class="f more5" ${d.refund || d.instM || (d.vis && d.vis !== defVis) || toSp || (d.nl && d.memo) ? "open" : ""}><summary>더보기</summary>
+      <details class="f more5" ${d.refund || d.instM || (d.vis && d.vis !== defVis) || (toSp && d.purpose) || (d.nl && d.memo) ? "open" : ""}><summary>더보기</summary>
         ${k === "지출" ? `<div class="chips wrap tog">${tog("refund", "환불·취소", "undo-2")}</div>
           ${isCredit && !d.id && !d.refund ? `<select id="instM" aria-label="할부"><option value="">일시불</option>${[2, 3, 4, 5, 6, 10, 12, 18, 24, 36].map((n) => `<option value="${n}" ${+d.instM === n ? "selected" : ""}>${n}개월 할부</option>`).join("")}</select>` : ""}
           ${d.instId ? `<p class="note keep">할부 구매 거래예요. 금액과 카드는 카드·할부 화면에서 관리해요.</p>` : ""}
           <input id="memo" placeholder="메모" value="${esc(d.memo)}" aria-label="메모">` : ""}
-        ${k === "이체" ? `<select id="purposeT" aria-label="이체 목적"><option value="">이체 목적 (선택)</option>${OM.PURPOSES_T.filter((x) => x === d.purposeT || !((x === "용돈 지급" && !featOn("allow")) || ((x === "공동통장 입금" || x === "생활비 반환") && (OM.familyOf((OM.livingNow(S, todayStr().slice(0, 7)) || {}).mode) || {}).key === "split"))).map((x) => `<option ${d.purposeT === x ? "selected" : ""}>${x}</option>`).join("")}</select>` : ""}
+        ${k === "이체" ? `<select id="purposeT" aria-label="이체 목적"><option value="">이체 목적 (선택)</option>${OM.PURPOSES_T.filter((x) => x === d.purposeT || !(x === "배우자에게 송금" || (x === "용돈 지급" && !featOn("allow")) || ((x === "공동통장 입금" || x === "생활비 반환") && (OM.familyOf((OM.livingNow(S, todayStr().slice(0, 7)) || {}).mode) || {}).key === "split"))).map((x) => `<option ${d.purposeT === x ? "selected" : ""}>${x}</option>`).join("")}</select>` : ""}
         ${toSp ? `<select id="purpose" aria-label="배우자에게 보낸 돈의 용도"><option value="">배우자 송금 용도는 나중에 정리</option>${OM.PURPOSES.map((p) => `<option ${d.purpose === p ? "selected" : ""}>${p}</option>`).join("")}</select>` : ""}
         ${visOK ? `<div class="f"><label>배우자에게 보이는 범위</label><div class="chips wrap">${chip("vis", "all", "전체 공개")}${chip("vis", "amount", "합계만")}${chip("vis", "private", "나만 보기")}</div>${d.vis === "amount" ? `<p class="note keep">배우자 통계에는 기간별 지출 합계로만 들어가요. 금액·날짜·가게·분류·메모·결제수단은 보이지 않아요.</p>` : d.vis === "private" ? `<p class="note keep">배우자 통계에서 빠지고 내 통계에만 들어가요.</p>` : ""}</div>` : ""}
         ${d.means && k === "지출" ? `<button class="link" data-act="setDefMeans">${I("star")} 이 결제수단을 기본으로</button>` : ""}
@@ -7719,7 +7747,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const who = tx.wallet === "공동" ? "공동 돈" : `${nm(tx.wallet)} 돈`;
     const what = { 소비: tx.scope === "공동" ? (tx.wallet === "공동" ? "공동 지출" : "공동생활비 (정산에 들어가요)") : tx.scope === "용돈" ? "용돈 지출 · 기본 나만 보기" : "개인 지출",
       환불: "환불 (지출에서 빠져요)", 대출이자: "대출이자", 수입: "수입", 공동입금: "공동통장 입금 · 소비 아님", 공동반환: "공동통장에서 돌려받음 · 소비 아님", 용돈지급: "용돈 지급 · 가구 소비 아님",
-      저축: "저축 · 소비 아님", 이체: tx.toSpouse ? "배우자에게 송금 · 자금이동 기록" : "계좌 이동 · 소비 아님", 카드대금: "카드대금 · 소비 아님(카드는 쓴 날 한 번만)", 원금상환: "대출 원금 상환 · 소비 아님", 대출실행: "대출 받음 · 수입 아님" }[tx.type] || tx.type;
+      저축: "저축 · 소비 아님", 이체: tx.toSpouse ? `${nm(tx.wallet === "A" ? "B" : "A")}에게 보낸 배우자 이체 · 소비 아님` : "계좌 이동 · 소비 아님", 카드대금: "카드대금 · 소비 아님(카드는 쓴 날 한 번만)", 원금상환: "대출 원금 상환 · 소비 아님", 대출실행: "대출 받음 · 수입 아님" }[tx.type] || tx.type;
     return `${I("info")} ${esc(who)} · ${esc(what)}`;
   }
   const sugHTML = (sug) => sug.map((s) => `<button data-sug="${esc(s.name)}" data-cat="${esc(s.category || "")}" data-w="${esc(s.wallet)}" data-s="${esc(s.scope)}">${esc(s.name)} <small>${s.count}회</small></button>`).join("");
@@ -7746,6 +7774,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       { const pend = nlPending(d); if (pend.length) { $("#err").textContent = `확인이 필요해요: ${pend.map((f) => NL_LABEL[f]).join(" · ")}. 맞으면 주황색 칸의 '맞아요'를 누르거나 직접 고쳐 주세요`; return; } }
       if (!d.amount) { $("#err").textContent = "금액을 적어 주세요"; return; }
       if (d.k !== "이체" && !d.category) { $("#err").textContent = "분류를 골라 주세요"; return; }
+      if (d.k === "이체" && d.from && !d.to && !d.purposeT) { $("#err").textContent = "입금 계좌를 골라 주세요"; return; }
       const c = OM.classify(S, v5input(d), me());
       if (!c.ok) { $("#err").textContent = c.why || "확인해 주세요"; if (c.ask) sheet(txSheet()); return; }
       const r = c.tx; const meansOwner = [r.cardId && findCard(r.cardId), r.accountId && accounts().find((x) => x.id === r.accountId)].filter(Boolean).map((x) => x.owner);
@@ -11168,7 +11197,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     if (local) db = JSON.parse(local);
     else if (st.rows.size) db = C.assemble(currentRows().rows);
     else { db = emptyDB(); if (st.pendingName) db.profile[st.me].name = st.pendingName; if (st.info.partner && st.info.partner.name) db.profile[st.me === "A" ? "B" : "A"].name = st.info.partner.name; }
-    if (st.rows.size && st.pendingName && db.profile && db.profile[st.me] && !db.profile[st.me].name) db.profile[st.me].name = st.pendingName;
+    let named = false;      // v0.9.5: 초대 코드로 들어온 사람의 이름도 서버에 올림(예전에는 이 기기에만 잠깐 있다 사라짐)
+    if (st.rows.size && st.pendingName && db.profile && db.profile[st.me] && !db.profile[st.me].name) { db.profile[st.me].name = st.pendingName; named = true; }
     rawSet.call(localStorage, KEY, JSON.stringify(db)); setBase();
     rawSet.call(sessionStorage, "om.me", st.me);
     // 앱 저장 가로채기
@@ -11195,7 +11225,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const s = document.createElement("script"); s.textContent = code; document.body.appendChild(s);
     const dot = document.createElement("div"); dot.id = "bbsync"; document.body.appendChild(dot);
     st.started = true; setStatus("ok"); loadFx();
-    if (local || !st.rows.size) onLocalSave(localStorage.getItem(KEY));    // 새 가구 기본값·밀린 변경 올리기
+    if (local || named || !st.rows.size) onLocalSave(localStorage.getItem(KEY));    // 새 가구 기본값·밀린 변경 올리기
   }
   function setBase() {
     st.baseFull = new Map([...st.rows].filter(([, r]) => r.vis === "all" || r.owner === st.me));
