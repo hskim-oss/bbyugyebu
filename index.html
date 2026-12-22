@@ -1447,7 +1447,7 @@ html[data-motion="min"] .scard .sbar i{animation:none}
 .bgr label{font-size:calc(13px * var(--ts));overflow-wrap:anywhere}
 .bgr input{width:100%;min-height:42px;text-align:right;font:inherit;font-size:max(16px,calc(14px * var(--ts)));font-variant-numeric:tabular-nums;border:1px solid #E1E5EA;border-radius:10px;padding:6px 10px;background:#fff;color:var(--ink)}
 .bgr input:focus{outline:2px solid var(--rose);outline-offset:-1px}.bgr input::placeholder{color:var(--sub);opacity:.75}
-.budfoot{position:sticky;bottom:-18px;background:#fff;margin:0 -14px -18px;padding:10px 14px 18px;border-top:1px solid var(--line)}
+#budRows input,.budnew input{scroll-margin:56px 0 130px}.budfoot{position:sticky;bottom:-18px;background:#fff;margin:0 -14px -18px;padding:10px 14px 18px;border-top:1px solid var(--line)}
 .budfoot #err{font-size:12.5px}.budfoot #err:empty{display:none}
 .budtot{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:calc(13px * var(--ts))}.budtot small{color:var(--sub)}.budtot b{font-size:calc(18px * var(--ts));font-variant-numeric:tabular-nums}
 .fxr{border-bottom:1px solid var(--line)}.fxr .list-item{border-bottom:0}.link.fxm{display:block;color:var(--rose);padding:0 0 9px;text-align:left}
@@ -6591,15 +6591,23 @@ div.goalbtn:first-of-type{border-top:0}div.list-item:active{opacity:1}
     const d0 = OM.catDefs(state), bd = (D.catDefs && D.catDefs) || {}; const cats = {}; const used = new Set([...(add.tx || []).map((t) => t.category), ...(add.budgets || []).map((b) => b.cat), ...(add.fixed || []).map((f) => f.cat)].filter(Boolean));
     for (const o of ["shared", me]) { if (o === "shared" && lock) continue; const have = new Set([...(d0.shared || []), ...(d0[me] || [])].map((c) => c.name)), ids = new Set((d0[o] || []).map((c) => c.id)); const l = (bd[o] || []).filter((c) => c && c.name && used.has(c.name) && !have.has(c.name)).map((c) => (ids.has(c.id) ? { ...c, id: c.id + "r" } : c)); if (l.length) cats[o] = l; }
     const total = Object.values(count).reduce((a, b) => a + b, 0);
-    return { ok: true, add, cats, total, list: Object.keys(count).map((k) => [LISTS[k], count[k]]), same, differ, dup, skip, bad: bads.length, bads: bads.map(({ k, x, why }) => ({ k, id: x.id, what: restoreLabel(k, x), why })), me, buy, pre: [...new Set((state.assets || []).map((a) => a.id))], at: String(file.exportedAt || "").slice(0, 10) };
+    return { ok: true, add, cats, total, list: Object.keys(count).map((k) => [LISTS[k], count[k]]), same, differ, dup, skip, bad: bads.length, use: baseUse(state, add), bads: bads.map(({ k, x, why }) => ({ k, id: x.id, what: restoreLabel(k, x), why })), me, buy, pre: [...new Set((state.assets || []).map((a) => a.id))], at: String(file.exportedAt || "").slice(0, 10) };
   }
+  // 이미 있던 자산에 시작 잔액·잔액 맞춤만 되살린 경우: 그때 그 자산에 이어져 있던 기록을 적어 둠 → 취소할 때 그 뒤 새로 생기거나 바뀐 기록이 있는지 알 수 있음
+  const useKey = (k, x) => { const t = keyOf(k, x) + J(x); let h = 5381; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0; return k + h.toString(36) + t.length.toString(36); };
+  function usesOf(state, id, go) {
+    const cards = new Set((state.cards || []).filter((c) => c.accountId === id).map((c) => c.id)), out = [];
+    for (const k of Object.keys(LISTS)) if (k !== "assets") for (const x of state[k] || []) { if (go && go.has(x)) continue; const r = refsIn(x, new Set(), "id"); if (r.has(id) || (k === "tx" && x.cardId && cards.has(x.cardId))) out.push(useKey(k, x)); }
+    return out;
+  }
+  function baseUse(state, add) { const has = new Set((state.assets || []).map((a) => a.id)), o = {}; for (const id of new Set([...(add.openings || []), ...(add.balanceAdj || [])].map((x) => x.assetId).concat((add.assets || []).map((a) => a.id)))) if (has.has(id)) o[id] = usesOf(state, id); return o; }
   function restoreApply(state, plan) {
     const { add } = restoreCheck(state, plan.add, plan.me, plan.buy);      // 저장 직전에 한 번 더: 통과하지 못한 것은 넣지 않음
     const out = { ...state }; for (const k of Object.keys(add)) out[k] = [...(state[k] || []), ...add[k]];
     if (Object.keys(plan.cats).length) { const d = OM.catDefs(state); out.catDefs = { ...d }; for (const o of Object.keys(plan.cats)) out.catDefs[o] = [...(d[o] || []), ...plan.cats[o]]; }
     return out;
   }
-  const restoreKeys = (plan) => ({ ...Object.fromEntries(Object.keys(plan.add).map((k) => [k, plan.add[k].map((x) => [keyOf(k, x), J(x)])])), $pre: plan.pre || [] });
+  const restoreKeys = (plan) => ({ ...Object.fromEntries(Object.keys(plan.add).map((k) => [k, plan.add[k].map((x) => [keyOf(k, x), J(x)])])), $pre: plan.pre || [], $use: plan.use || {}, $cats: Object.fromEntries(Object.keys(plan.cats || {}).map((o) => [o, plan.cats[o].map((c) => [c.id, J(c)])])) });
   // 되살리기 취소: 되살린 뒤 고치지 않았고 남는 기록 어디에서도 쓰지 않는 것만 뺌. 쓰이는 것은 그 기록이 딸린 것(시작 잔액·할부 구매 등)까지 그대로 둠
   const TEXT = new Set(["merchant", "memo", "name", "category", "cat", "text", "title", "item", "place", "institution", "issuer"]);
   function refsIn(x, out, skip) {
@@ -6611,19 +6619,31 @@ div.goalbtn:first-of-type{border-top:0}div.list-item:active{opacity:1}
     const pre = new Set(keys.$pre || []), ks = Object.keys(keys).filter((k) => LISTS[k]), go = new Set(), all = [];
     for (const k of ks) { const m = new Map(keys[k]); for (const x of state[k] || []) if (m.get(keyOf(k, x)) === J(x)) { go.add(x); all.push([k, x]); } }
     const base = new Set(); for (const k of Object.keys(state)) { if (["txSums", "privacy", "imports", "importRules"].includes(k)) continue; const v = state[k]; if (Array.isArray(v) && LISTS[k]) { for (const x of v) if (!go.has(x)) refsIn(x, base, k === "assets" ? null : "id"); } else refsIn(v, base); }
+    const was = keys.$use || {}, later = (id) => { const w = new Set(was[id] || []); return usesOf(state, id, go).some((u) => !w.has(u)); };      // 되살린 뒤 그 자산을 쓰는 기록이 새로 생김(잔액 계산의 기준이 되므로 남김)
     const keep = (k, x) => { go.delete(x); refsIn(x, base, k === "assets" ? null : "id"); };
     for (let more = true; more; ) {
       more = false; const left = new Set((state.assets || []).filter((a) => !go.has(a)).map((a) => a.id)), leftI = new Set((state.installments || []).filter((i) => !go.has(i)).map((i) => i.id));
+      const L = new Map(), lat = (id) => { if (!L.has(id)) L.set(id, later(id)); return L.get(id); };
       for (const [k, x] of all) {
         if (!go.has(x)) continue;
-        const used = k === "assets" ? (pre.has(x.id) && left.has(x.id) ? false : base.has(x.id)) : k === "openings" || k === "balanceAdj" ? !pre.has(x.assetId) && left.has(x.assetId) : (x.id != null && x.id !== "" && base.has(String(x.id))) || (k === "tx" && !!x.instId && leftI.has(x.instId));
+        const used = k === "assets" ? (pre.has(x.id) && left.has(x.id) ? lat(x.id) : base.has(x.id)) : k === "openings" || k === "balanceAdj" ? left.has(x.assetId) && (!pre.has(x.assetId) || lat(x.assetId)) : (x.id != null && x.id !== "" && base.has(String(x.id))) || (k === "tx" && !!x.instId && leftI.has(x.instId));
         if (used) { keep(k, x); more = true; }
       }
       if (more) continue;
       const out = { ...state }; for (const k of ks) out[k] = (state[k] || []).filter((x) => !go.has(x));      // 뺐을 때 남은 상환이 대출 원금을 넘게 되면 그 대출 기록은 둠
       for (const id of new Set(all.map(([k, x]) => (go.has(x) && ["tx", "openings", "balanceAdj"].includes(k) ? x.assetId : null)).filter(Boolean))) if (loanLowOf(out, id) && !loanLowOf(state, id)) for (const [k, x] of all) if (go.has(x) && x.assetId === id && k !== "assets") { keep(k, x); more = true; }
-      if (!more) return { state: out, removed: go.size, kept: all.filter(([, x]) => !go.has(x)).map(([k, x]) => ({ k, id: x.id, what: restoreLabel(k, x) })) };
+      if (!more) { const c = undoCats(out, keys.$cats || {}); return { catsLeft: c.left, state: c.state, removed: go.size, kept: all.filter(([, x]) => !go.has(x)).map(([k, x]) => ({ k, id: x.id, what: restoreLabel(k, x) })) }; }
     }
+  }
+  // 되살리며 함께 만든 분류: 내 분류는 남는 기록 어디에서도 안 쓸 때만 뺌. 공통 분류는 배우자의 비공개 기록이 쓰는지 이 기기에서 알 수 없어 그대로 둠
+  function undoCats(state, cats) {
+    let out = state; const left = [];
+    for (const o of Object.keys(cats)) {
+      const m = new Map(cats[o]), d = OM.catDefs(out), names = new Set(); if (o !== "shared") { for (const k of ["tx", "installments", "plans", "budgets", "fixed"]) for (const x of out[k] || []) names.add(x.category || x.cat); const w = (x) => { if (typeof x === "string") names.add(x); else if (x && typeof x === "object") Object.values(x).forEach(w); }; w(out.importRules); w(out.nlAlias); for (const l of Object.values((((out.profile || {})[o] || {}).budList) || {})) w([l.on, l.mute]); }
+      const drop = new Set((d[o] || []).filter((c) => m.get(c.id) === J(c) && o !== "shared" && !names.has(c.name) && !names.has(c.id)).map((c) => c.id)); left.push(...(d[o] || []).filter((c) => m.has(c.id) && !drop.has(c.id)).map((c) => c.name));
+      if (drop.size) out = { ...out, catDefs: { ...d, [o]: d[o].filter((c) => !drop.has(c.id)) } };
+    }
+    return { state: out, left };
   }
   const restoreUndo = (state, keys) => restoreUndoPlan(state, keys).state;
 
@@ -6866,7 +6886,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   const KEY = window.BB_KEY;
 
 
-  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.15" };
+  const BRAND = { name: "쀼계부", edition: "커플용", version: "v0.9.16" };
   const BRAND_ICON = (n) => `<svg class="bicon" width="${n}" height="${n}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#C98B95"/><path d="M14 31 32 17l18 14" fill="none" stroke="#FAF8F5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="19" y="29" width="26" height="20" rx="4" fill="#FAF8F5"/><path d="M32 45c-4.6-3-7.4-5.3-7.4-8.2 0-2 1.5-3.5 3.4-3.5 1.6 0 2.9.9 4 2.3 1.1-1.4 2.4-2.3 4-2.3 1.9 0 3.4 1.5 3.4 3.5 0 2.9-2.8 5.2-7.4 8.2z" fill="#C98B95"/></svg>`;
   // 아이콘: Lucide(ISC 라이선스) 벡터. 화면 문자열 안의 ⟦이름⟧ 표시를 그린 뒤 아이콘으로 바꿈(글자·속성 안에서는 지움)
   const I = (n, cls) => (typeof LUCIDE !== "undefined" && LUCIDE[n] ? `<svg class="lu ${cls || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUCIDE[n]}</svg>` : "");
@@ -9390,7 +9410,8 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
   window.addEventListener("popstate", () => { if ($(".drawer-bg")) closeDrawer(); else if ($(".sheet-bg")) closeSheet(); });
   document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("dseg")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); return; } if (e.key !== "Escape") return; if ($(".drawer-bg")) closeDrawer(); else if ($(".sheet-bg")) closeSheet(); });
   // 키보드가 올라와도 시트가 화면 안에 머물도록(보이는 높이 기준)
-  if (window.visualViewport) { const vv = () => document.documentElement.style.setProperty("--vvh", window.visualViewport.height + "px"); window.visualViewport.addEventListener("resize", vv); vv(); }
+  if (window.visualViewport) { const vv = () => document.documentElement.style.setProperty("--vvh", window.visualViewport.height + "px"); window.visualViewport.addEventListener("resize", () => { const t = document.activeElement; if (t && t.matches(".sheet .budadd input,.sheet #budRows input")) requestAnimationFrame(() => t.scrollIntoView({ block: "nearest" })); });      // 키보드가 올라온 뒤에도 적는 칸이 저장 버튼 위에 보이게
+    window.visualViewport.addEventListener("resize", vv); vv(); }
   document.addEventListener("focusin", (e) => { const t = e.target; if (t.matches && t.matches(".sheet input,.sheet textarea") && window.visualViewport) setTimeout(() => t.scrollIntoView({ block: "nearest" }), MS("--m-sheet") || 0); });
 
   // ------------------------------------------------------------ 화면 그린 뒤: 진입 전환·탭 표시 이동·숫자·진행률
@@ -10244,7 +10265,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const p = OM.restorePlan(draft.file, S, me(), (window.BBCloud && window.BBCloud.hh) || ""); if (!p.ok) return toast(p.why, "bad");      // 확인하는 사이 바뀐 기록까지 다시 비교
     saveBackup("-before"); S = OM.restoreApply(S, p); try { localStorage.setItem(RKEY(), JSON.stringify({ at: todayStr(), n: p.total, keys: OM.restoreKeys(p) })); } catch (e) {} closeSheet(); save(`${p.total}건을 되살렸어요`);
   }
-  function restUndo(b) { const l = restLast(); if (!l) return; if (!armed(b, "한 번 더 누르면 되살린 기록을 다시 빼요")) return; const u = OM.restoreUndoPlan(S, l.keys); S = u.state; localStorage.removeItem(RKEY()); save(u.kept.length ? `${u.removed}건을 뺐어요. 다른 기록에 쓰는 ${u.kept.length}건은 남겼어요` : "되살린 기록을 뺐어요"); }
+  function restUndo(b) { const l = restLast(); if (!l) return; if (!armed(b, "한 번 더 누르면 되살린 기록을 다시 빼요")) return; const u = OM.restoreUndoPlan(S, l.keys); S = u.state; localStorage.removeItem(RKEY()); save((u.kept.length ? `${u.removed}건을 뺐어요. 다른 기록에 쓰는 ${u.kept.length}건은 남겼어요` : "되살린 기록을 뺐어요") + (u.catsLeft.length ? ` · 분류 ${u.catsLeft.length}개는 남겼어요` : "")); }
   function autoregPage() {
     const row = (icon, t, s, st) => `<div class="list-item"><span class="ic">${I(icon)}</span><span class="mid"><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="pill">${esc(st)}</span></div>`;
     return `${top()}<main>${ptitle("bell-ring", "알림·자동 거래 등록")}
