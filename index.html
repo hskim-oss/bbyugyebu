@@ -1763,6 +1763,10 @@ html:has(>body>.drawer-bg),html:has(>body>.sheet-bg){overflow:hidden}.drawer-bg,
 .dayp .two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.ptm{font-weight:600;color:var(--k-text)}
 .pmemo{display:block;margin-top:3px;font-size:var(--k-f2);color:var(--k-text2);white-space:pre-line;overflow-wrap:anywhere}
 #evM{font-size:16px;line-height:1.5}.evtime input{width:auto;min-width:120px;flex:none;text-align:right}.evmoney{display:block;min-height:44px;margin:0 0 4px;text-align:left}
+
+/* 카드 결제일 날짜 표시 */
+.paydt{white-space:nowrap}
+.cyc16{margin:0 0 8px}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3521,16 +3525,52 @@ html:not([data-dark])[data-chara="potato"][data-theme="rose"]{--pri-dk:#A83E54;-
     if (c.cardType !== "체크" && c.billLag === 0) { const cd = isInt(c.cycleDay) && c.cycleDay > 1 ? c.cycleDay : 1; const endDay = cd === 1 ? 28 : cd - 1; if (c.payDay <= endDay) return "결제일 순서 확인"; }
     return "";
   }
-  // QA-1221 C08: 결제일 → 사용 기간 미리보기(예: 사용 11/1~11/30 → 출금 12/14). 말일·2월은 그 달 마지막 날로
+  // QA-1221 C08: 결제일 → 사용 기간 미리보기. v0.9.5: 'M월 D일' 날짜로 보여 줌(예: 11월 1일~11월 30일 사용분 → 12월 14일 결제)
   function cardCycleText(c, payMonth) {
     if (!c || c.cardType === "체크" || !isInt(c.payDay)) return "";
-    const cd = isInt(c.cycleDay) && c.cycleDay > 1 ? c.cycleDay : 1, lag = isInt(c.billLag) ? c.billLag : 1;
-    const endM = addM(payMonth, -lag), startM = cd === 1 ? endM : addM(endM, -1);
-    const last = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
-    const f = (m, d) => `${+m.slice(5)}/${Math.min(d, last(m))}`;
-    const pd = instPayDate(c, payMonth);
-    return `사용 ${f(startM, cd)} ~ ${cd === 1 ? f(endM, last(endM)) : f(endM, cd - 1)} → 출금 ${+payMonth.slice(5)}/${+pd.slice(8)}`;
+    const p = cardPeriod(c, payMonth); if (!p) return "";
+    return `${md(p.start)}~${md(p.end)} 사용분 → ${md(p.pay)} 결제`;
   }
+  // v0.9.5 카드 결제 기준을 날짜로 보여 주기(표시 전용). 계산은 billMonthOf 그대로이고, 여기서는 그 규칙을 날짜로 풀어 씀
+  const md = (d) => `${+d.slice(5, 7)}월 ${+d.slice(8, 10)}일`;
+  const lastDayOf = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 0)).getUTCDate();
+  const p2 = (n) => String(n).padStart(2, "0");
+  const cycOf = (c) => (c && isInt(c.cycleDay) && c.cycleDay >= 1 && c.cycleDay <= 31 ? c.cycleDay : 1);
+  const lagOf = (c) => (c && isInt(c.billLag) && c.billLag >= 0 && c.billLag <= 2 ? c.billLag : 1);
+  const cycEndDay = (c, m) => { const cd = cycOf(c); return cd === 1 ? lastDayOf(m) : Math.min(cd - 1, lastDayOf(m)); };
+  // 사용 기간이 m월에 끝나는 기간 { start, end } (billMonthOf와 같은 규칙: cycleDay일부터 다음 달 cycleDay-1일까지, 1이면 그달 1일~말일)
+  function cyclePeriodEnding(c, m) {
+    if (!validMonth(m)) return null;
+    const pm = addM(m, -1), pe = cycEndDay(c, pm);
+    return { start: pe >= lastDayOf(pm) ? `${m}-01` : `${pm}-${p2(pe + 1)}`, end: `${m}-${p2(cycEndDay(c, m))}` };
+  }
+  // payMonth에 결제되는 사용 기간과 결제일 { start, end, pay, endMonth }
+  function cardPeriod(c, payMonth) {
+    if (!c || !validMonth(payMonth)) return null;
+    const endMonth = addM(payMonth, -lagOf(c)), p = cyclePeriodEnding(c, endMonth);
+    return { ...p, endMonth, pay: instPayDate(c, payMonth) };
+  }
+  // 그 날짜에 쓰면 어느 사용 기간에 들어가는지 { start, end, endMonth } (카드 설정 이력은 보지 않음: 설정 화면 미리보기용)
+  function cyclePeriodOf(c, date) {
+    if (!validDate(date)) return null;
+    const cd = cycOf(c); let m = ym(date); if (cd > 1 && +date.slice(8) >= cd) m = addM(m, 1);
+    return { ...cyclePeriodEnding(c, m), endMonth: m };
+  }
+  // 설정 화면 '결제' 고르기: 오늘이 들어간 사용 기간이 각 선택(billLag 0·1·2)에서 언제 결제되는지
+  function lagChoices(c, today) {
+    const per = cyclePeriodOf(c, today); if (!per || !isInt(c && c.payDay)) return null;
+    return { period: per, opts: [0, 1, 2].map((lag) => { const pay = instPayDate(c, addM(per.endMonth, lag)); return { lag, pay, ok: lag > 0 || c.payDay > (cycOf(c) === 1 ? 28 : cycOf(c) - 1) }; }) };   // ok: cardError(C09)와 같은 기준
+  }
+  // 거래 한 건의 결제일(신용카드 일시불 소비·환불만). 명세서 결제월이 있으면 그 달, 결제일은 cardBill과 같은 방식(결제월 1일의 카드 설정)
+  function txPayInfo(state, t) {
+    if (!t || !t.cardId || t.instId || !["소비", "환불"].includes(t.type)) return null;
+    const card = cardOf(state, t.cardId); if (!card || card.cardType === "체크") return null;
+    const m = billMonthOf(card, t); if (!m) return null;
+    const pay = instPayDate(cardAt(card, m + "-01"), m); if (!pay) return null;
+    const c0 = cardAt(card, t.date), per = t.billMonth ? null : cyclePeriodOf(c0, t.date);
+    return { month: m, pay, start: per && per.start, end: per && per.end, statement: !!t.billMonth };
+  }
+  const dateText = md;
 
   // ------------------------------------------------------------ 할부 일정
   // inst: { id, cardId, owner, scope, date, merchant, item, category, total, months, firstBill(YYYY-MM), feeRate(연 %), feeTotal, roundRule: last|first,
@@ -4511,7 +4551,7 @@ html:not([data-dark])[data-chara="potato"][data-theme="rose"]{--pri-dk:#A83E54;-
     if (/[,\t]/.test(t.slice(0, 2000))) return parseCSV(t.includes("\t") && !t.slice(0, 500).includes(",") ? t.replace(/\t/g, ",") : t);
     throw new Error("이 .xls 파일 형식은 읽지 못했어요. 엑셀에서 .xlsx나 CSV로 저장해 주세요");
   }
-  Object.assign(OM, { hidAt,  cardCycleText, cardAt, cardWithHistory, payAlloc, undoPreview, visEff, markKey, inBase, baseUnsure, acctBase, cardVisConflict, cardError, instError, instSchedule, instAt, instDue, instOverview, feeKnown, instPurchaseTx, instEvent, cardBill, categoryStatsBill,
+  Object.assign(OM, { hidAt,  cardCycleText, cardPeriod, cyclePeriodOf, lagChoices, txPayInfo, dateText, cardAt, cardWithHistory, payAlloc, undoPreview, visEff, markKey, inBase, baseUnsure, acctBase, cardVisConflict, cardError, instError, instSchedule, instAt, instDue, instOverview, feeKnown, instPurchaseTx, instEvent, cardBill, categoryStatsBill,
     PROFILES, parseCSV, detectProfile, normalizeStatement, suggestCategory, planImport, countPlan, sumPlan, applyImport, applyUpdates, undoImport, readXlsx, readXls, readHtmlTable, toDate, toInt,
     accountBalance, CCY, setFx, fxLatest, rateAt, rateFor, fxRound, fxOk, fxBase, toWon, fmtFx, fxRateText, fxFlow, accountCardError, billMonthOf, profileFromMap, reconcile, toIntStrict: toInt, instPayDate, expectedBalance, flowOf, startError, viewFor, mergeView, addM });
   if (OM.LIST_KEYS && !OM.LIST_KEYS.includes("cards")) OM.LIST_KEYS.push("cards", "installments", "imports", "openings", "balanceAdj");
@@ -8376,7 +8416,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
     const catShow = cat && cat !== title ? cat : ""; // v0.7.1: 제목과 같은 분류는 다시 적지 않음
     const who = `<span class="who ${esc(t.wallet)}">${esc(t.wallet === "공동" ? "공동" : nm(t.wallet))}</span>`;
     return `<button class="tx" data-edit="${esc(t.id)}"><span class="ic">${icon}</span><span class="mid"><span class="r1"><b>${esc(title)}</b>${badges}</span>
-      <small>${catShow ? esc(catShow) + " · " : ""}${m && m.inst ? instDot(m.inst, isCardRef(ref)) : ""}${means} · ${who}${err ? ` · <span class="warn">${esc(err)}</span>` : ""}</small></span>
+      <small>${catShow ? esc(catShow) + " · " : ""}${m && m.inst ? instDot(m.inst, isCardRef(ref)) : ""}${means}${payDateText(t) ? ` · <span class="paydt">${esc(payDateText(t))}</span>` : ""} · ${who}${err ? ` · <span class="warn">${esc(err)}</span>` : ""}</small></span>
       <span class="amt ${sign === "+" ? "plus" : ""}">${kind === "이체" ? "" : sign}${esc(OM.fmtKRW(t.amount, "exact"))}</span></button>`;
   }
   // ------------------------------------------------------------ 소비 분석 (v0.4: 카테고리 중심, 가게별 분석은 없앰)
@@ -8888,7 +8928,7 @@ Resources:`;for(let t of c){if(!t||typeof t!=`string`)throw Error(`@supabase/aut
       ${!cls5.ok && cls5.ask && d.to ? `<div class="f"><label>${esc(cls5.why)}</label><div class="chips wrap">${cls5.ask.map((x) => chip("purposeT", x, x)).join("")}</div></div>` : ""}
       ${k === "지출" && personal ? `<div class="chips wrap tog">${tog("shared", "공동생활비", "users")}${tog("allowance", "용돈에서", "wallet")}</div>` : ""}
       <div class="f ${nlNeed("date") ? "nldate" : ""}">${d.nl && nlNeed("date") ? `<label>날짜${nlMark("date")}</label>${nlDateCand(d)}` : ""}<div class="chips wrap">${[[t0, "오늘"], [shiftDay(t0, -1), "어제"], [shiftDay(t0, -2), "그제"]].map(([v, l]) => `<button class="chip ${d.date === v ? "on" : ""}" data-d="date" data-val="${v}">${l}</button>`).join("")}
-        <input id="date" type="date" value="${esc(d.date)}" class="dateinp" aria-label="날짜"></div></div>
+        <input id="date" type="date" value="${esc(d.date)}" class="dateinp" aria-label="날짜"></div><div id="payNote">${payNoteHTML(d)}</div></div>
       <div class="f">${k === "지출" ? `<input id="merchant" autocomplete="off" placeholder="가게·메모 (선택)" value="${esc(d.merchant)}" aria-label="가게 이름"><div class="sug" id="sug">${sugHTML(OM.merchantSuggest(S, d.merchant, 6))}</div>` : `<input id="memo" placeholder="메모 (선택)" value="${esc(d.memo)}" aria-label="메모">`}</div>
       ${pre ? `<div class="txpre">${pre}</div>` : ""}
       <details class="f more5" ${d.refund || d.instM || (d.vis && d.vis !== defVis) || (toSp && d.purpose) || (d.nl && d.memo) ? "open" : ""}><summary>더보기</summary>
@@ -10642,7 +10682,7 @@ ${menuHTML()}</aside>`;
         <div class="cgrid"><div><small>이번 달 할부</small><b>${wonE(b.inst)}</b></div></div></div>`;
       const o = c.cardType !== "체크" ? OM.cardOutstanding(S, c.id, todayStr()) : null;
       return `<button class="ccard c7" data-card="${esc(c.id)}"><div class="ch">${instDot(OM.instOf(S, c.inst || OM.ISSUER_INST[c.issuer]), true)}<b>${esc(cardName(c))}</b> ${visBadge(c.vis, c.owner)}<span class="cw">${c.owner === "공동" ? "공동" : esc(nm(c.owner))}</span></div>
-        <div class="cbig"><small>${c.cardType === "체크" ? `${+ui.month.slice(5)}월 사용` : `${+ui.month.slice(5)}월 ${c.payDay}일 결제 예정${b.estimate ? "(추정)" : ""}`}</small><b>${wonE(c.cardType === "체크" ? b.usage : b.bill)}</b></div>
+        <div class="cbig"><small>${c.cardType === "체크" ? `${+ui.month.slice(5)}월 사용` : `${b.payDate ? esc(OM.dateText(b.payDate)) : `${+ui.month.slice(5)}월 ${c.payDay}일`} 결제 예정${b.estimate ? "(추정)" : ""}`}</small><b>${wonE(c.cardType === "체크" ? b.usage : b.bill)}</b></div>
         ${o && o.known ? `<div class="cnow"><span>지금 남은 카드값${o.instRemain ? " · 할부 포함" : ""}</span><b>${wonE(o.total)}</b></div>` : ""}</button>`;
     }).join("");
     return `<div class="card flat"><h3>카드 <small>${(S.cards || []).filter((c) => !c.archived).length}장</small><span class="mpick"><button data-act="cmprev" aria-label="이전 결제월">${I("chevron-left")}</button><b>${+ui.month.slice(5)}월 결제</b><button data-act="cmnext" aria-label="다음 결제월">${I("chevron-right")}</button></span></h3>${rows || `<div class="empty">등록한 카드가 없어요</div>`}
@@ -10696,8 +10736,8 @@ ${menuHTML()}</aside>`;
         <div class="f"><label>누구 카드</label><div class="chips wrap">${chip("owner", me(), nm(me()), me())}${chip("owner", "공동", "공동", "공동")}${r.owner === other() || (draft.isNew && OM.delegated(S, me())) ? chip("owner", other(), nm(other()) + " (배우자)", other()) : ""}</div></div>`)}
       ${kSec("결제 설정", `<div class="f" ${hide(ck)}><label>결제일</label><select id="cPay" data-k="day" ${dis}>${day31.map((n) => `<option value="${n}" ${r.payDay === n ? "selected" : ""}>매월 ${n}일</option>`).join("")}</select></div>
         <div class="f"><label>${ck ? "연결 계좌" : "결제 계좌"}</label><select id="cAcc" data-kreg="card" ${dis}><option value="">${ck ? "계좌를 골라 주세요" : "선택 안 함"}</option>${accs.map((a) => `<option value="${esc(a.id)}" ${r.accountId === a.id ? "selected" : ""}>${esc(a.name || "계좌")}</option>`).join("")}</select></div>
-        <div class="f" ${hide(ck)}><label>이용 기간 시작일</label><select id="cCyc" data-k="day" data-kdesc="카드사 명세서의 '이용 기간'이 시작하는 날을 골라 주세요" ${dis}>${day31.map((n) => `<option value="${n}" ${(r.cycleDay || 1) === n ? "selected" : ""}>${n === 1 ? "1일 (그달 1일~말일)" : `${n}일부터`}</option>`).join("")}</select></div>
-        <div class="f" ${hide(ck)}><label>결제 시점</label><select id="cLag" data-kdesc="이용 기간이 끝난 뒤 언제 결제되나요" ${dis}>${[[1, "기간 끝난 다음 달"], [0, "기간 끝난 그달"], [2, "기간 끝난 두 달 뒤"]].map(([v, l]) => `<option value="${v}" ${(r.billLag == null ? 1 : r.billLag) === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>`)}
+        <div class="f" ${hide(ck)}><label>이용 기간</label><select id="cCyc" data-k="day" data-kdesc="카드사 명세서의 '이용 기간'이 시작하는 날을 골라 주세요" ${dis}>${day31.map((n) => `<option value="${n}" ${(r.cycleDay || 1) === n ? "selected" : ""}>${n === 1 ? "매달 1일~말일 사용분" : `매달 ${n}일~다음 달 ${n - 1}일 사용분`}</option>`).join("")}</select></div>
+        <div class="f" ${hide(ck)}><label id="cLagL">${esc(lagLabel(r))}</label><select id="cLag" data-kdesc="카드사 명세서의 결제일을 보고 골라 주세요" ${dis}>${lagOpts(r)}</select></div>`)}
       ${ck ? "" : kSec("결제 일정 미리보기", `<div id="cPrev" aria-live="polite">${cardSchedule(r)}</div>`)}
       ${kSec("청구 금액", `<div class="f" ${hide(draft.isNew || ck)}><label>${+ui.month.slice(5)}월 명세서 청구액</label><input id="cActual" class="money" inputmode="numeric" data-kblank="입력 안 함 · 추정액 사용" data-kdesc="${ui.month.slice(0, 4)}년 ${+ui.month.slice(5)}월에 결제되는 명세서 금액이에요. 비워 두면 앱이 계산한 추정액을 써요" value="${r.actualBill[ui.month] != null ? r.actualBill[ui.month].toLocaleString("ko-KR") : ""}" placeholder="비우면 추정액" ${dis}></div>
         <div class="f" ${hide(ck)}><label>가계부 시작 전 미결제 금액</label><input id="cStart" class="money" inputmode="numeric" data-kdesc="가계부를 쓰기 전에 긁었고 아직 결제하지 않은 금액이에요" value="${r.startBill ? r.startBill.amount.toLocaleString("ko-KR") : ""}" ${dis}></div>
@@ -10708,12 +10748,38 @@ ${menuHTML()}</aside>`;
       <div id="err" class="warn"></div>
       ${ro ? "" : `<button class="btn" data-act="cardSave">저장하기</button>${draft.isNew ? "" : r.archived ? `<button class="btn sub" data-act="cardUnarch" data-kmore>보관 해제</button>` : `<button class="btn danger" data-act="cardDel">${draft.delArm ? (used ? "한 번 더 누르면 보관돼요(기록은 남아요)" : "한 번 더 누르면 삭제돼요") : used ? "카드 보관" : "카드 삭제"}</button>`}`}`;
   }
-  // SchedulePreview: 계산은 OM.cardCycleText 그대로(다가오는 두 번의 결제). 결제일이 이용 기간보다 빠른 조합은 저장 때와 같은 검사로 알림
+  // SchedulePreview: 다가오는 두 번의 결제를 날짜로(v0.16 카드 결제일 날짜 표시). 계산은 billMonthOf·instPayDate 그대로
+  // 결제일이 이용 기간보다 빠른 조합은 저장 때와 같은 검사로 알림
   function cardSchedule(r) {
-    if (!r.payDay) return ""; if (OM.cardError({ ...r, name: r.name || "카드" }) === "결제일 순서 확인") return `<div class="status">결제일이 이용 기간이 끝나기 전이에요. 결제일이나 결제 시점을 확인해 주세요</div>`;
-    const t = todayStr(), m0 = t.slice(0, 7); const start = r.payDay >= +t.slice(8) ? m0 : OM.addM(m0, 1);
-    return `<div class="k-prev">${[start, OM.addM(start, 1)].map((m) => { const [use, out] = OM.cardCycleText(r, m).split(" → "); const d = out.replace("출금 ", "").split("/"); return `<div><span>${m.slice(0, 4)}년 ${d[0]}월 ${d[1]}일 결제</span><b>${esc(use)}</b></div>`; }).join("")}</div>`;
+    if (!r.payDay) return ""; if (OM.cardError({ ...r, name: r.name || "카드" }) === "결제일 순서 확인") return `<div class="status">${esc(lagErrText(r))}</div>`;
+    const t = todayStr(), m0 = t.slice(0, 7); const start = r.payDay >= +t.slice(8) ? m0 : OM.addM(m0, 1), d = OM.dateText;
+    const per = OM.cyclePeriodOf(r, t), now = per && OM.cardPeriod(r, OM.addM(per.endMonth, r.billLag == null ? 1 : r.billLag));
+    return `${now && now.pay ? `<p class="note keep cyc16">오늘(${esc(d(t))}) 쓰면 ${esc(d(now.pay))}에 결제돼요</p>` : ""}<div class="k-prev">${[start, OM.addM(start, 1)].map((m) => { const p = OM.cardPeriod(r, m); return `<div><span>${m.slice(0, 4)}년 ${esc(d(p.pay))} 결제</span><b>${esc(d(p.start))}~${esc(d(p.end))} 사용분</b></div>`; }).join("")}</div>`;
   }
+  // 결제일 고르기: '기간 끝난 그달' 같은 말 대신 오늘이 들어간 사용 기간이 실제로 며칠에 결제되는지(저장 값 billLag는 그대로)
+  function lagLabel(r) { const lc = OM.lagChoices({ ...r, prev: undefined }, todayStr()); return lc ? `${OM.dateText(lc.period.start)}~${OM.dateText(lc.period.end)} 사용분은 언제 결제돼요?` : "결제일"; }
+  function lagOpts(r) {
+    const cur = r.billLag == null ? 1 : r.billLag, lc = OM.lagChoices({ ...r, prev: undefined }, todayStr());
+    if (!lc) return [[1, "다음 달"], [0, "같은 달"], [2, "두 달 뒤"]].map(([v, l]) => `<option value="${v}" ${cur === v ? "selected" : ""}>${l}</option>`).join("");
+    return lc.opts.map((o) => `<option value="${o.lag}" ${cur === o.lag ? "selected" : ""} ${!o.ok && cur !== o.lag ? "disabled" : ""}>${esc(OM.dateText(o.pay))}${o.ok ? "" : " (사용 기간이 끝나기 전이라 고를 수 없어요)"}</option>`).join("");
+  }
+  function lagErrText(r) {
+    const lc = OM.lagChoices(r, todayStr()), d = OM.dateText;
+    if (!lc) return "결제일이 이용 기간이 끝나기 전이에요. 결제일을 확인해 주세요";
+    return `${d(lc.opts[0].pay)} 결제는 ${d(lc.period.end)}에 끝나는 사용 기간보다 빨라요. 결제일을 ${d(lc.opts[1].pay)}로 골라 주세요`;
+  }
+  // 거래 한 건이 며칠에 결제되는지(신용카드 일시불). 지난 날짜는 '결제분', 오늘·앞날은 '결제 예정'
+  function payDateText(t) { const p = OM.txPayInfo(S, t); return p ? `${OM.dateText(p.pay)} 결제${p.pay >= todayStr() ? " 예정" : "분"}` : ""; }
+  function payNoteHTML(d) {
+    if (!d || d.kind !== "tx" || (d.k || "지출") !== "지출" || !d.means || !/^\d{4}-\d{2}-\d{2}$/.test(d.date || "")) return "";
+    const r = OM.resolve(S, d.means); const card = r && (r.kind === "card" ? r.card : r.kind === "pay" && r.via && r.via.kind === "card" ? r.via.card : null);
+    if (!card || card.cardType === "체크" || !card.payDay) return "";
+    const old = d.id ? S.tx.find((x) => x.id === d.id) : null;
+    const p = OM.txPayInfo(S, { date: d.date, type: d.refund ? "환불" : "소비", cardId: card.id, ...(old && old.billMonth && old.cardId === card.id ? { billMonth: old.billMonth } : {}) }); if (!p) return "";
+    const dt = OM.dateText, inst = !d.id && !d.refund && +d.instM > 1, head = p.start ? `${dt(p.start)}~${dt(p.end)} 사용분이라 ` : "명세서 기준으로 ";
+    return `<div class="status ok paynote">${esc(head + (inst ? `할부 첫 회차는 ${dt(p.pay)} 결제 예정이에요` : d.refund ? `${dt(p.pay)} 결제에서 빠져요` : `${dt(p.pay)} ${p.pay >= todayStr() ? "결제 예정이에요" : "결제분이에요"}`))}</div>`;
+  }
+  const instFirstNote = (card, m) => { const pd = card && /^\d{4}-\d{2}$/.test(m || "") ? OM.instPayDate(card, m) : null; return pd ? `<div class="amount-hint paynote">${esc(OM.dateText(pd))} 결제</div>` : ""; };
   function readCard() {
     const r = draft.rec; if (!$("#cName")) return r;
     r.issuer = $("#cIssuer").value; r.name = $("#cName").value.trim().slice(0, 20); r.accountId = $("#cAcc").value || undefined;
@@ -10728,7 +10794,7 @@ ${menuHTML()}</aside>`;
   }
   function saveCard() {
     const r = readCard(); const e = OM.cardError(r) || (r.cardType === "체크" && !r.accountId ? "연결 계좌" : "");
-    if (e) { $("#err").textContent = { "카드 이름 확인": "카드 이름을 적어 주세요", "카드번호는 적지 않아요": "카드번호처럼 보이는 숫자는 적지 말아 주세요", "결제일 확인": "결제일을 골라 주세요", "연결 계좌": "체크카드는 돈이 빠지는 계좌를 골라 주세요", "결제일 순서 확인": "결제일이 이용 기간이 끝나기 전이에요. 결제 시점을 '기간 끝난 다음 달'로 바꾸거나 결제일을 확인해 주세요" }[e] || e; return; }
+    if (e) { $("#err").textContent = { "카드 이름 확인": "카드 이름을 적어 주세요", "카드번호는 적지 않아요": "카드번호처럼 보이는 숫자는 적지 말아 주세요", "결제일 확인": "결제일을 골라 주세요", "연결 계좌": "체크카드는 돈이 빠지는 계좌를 골라 주세요", "결제일 순서 확인": lagErrText(r) }[e] || e; return; }
     if ((r.vis || "all") !== "all" && S.tx.some((t) => t.cardId === r.id && !OM.visAllowedTx({ ...t, vis: "amount" }))) { $("#err").textContent = "이 카드로 쓴 공동 지출·배우자 송금이 있어요. 그 거래를 개인 지출로 바꾸거나 다른 결제 수단으로 옮긴 뒤 공개 범위를 바꿔 주세요"; return; }
     let rec = { ...r }; if (rec.owner !== me()) delete rec.vis; if (!rec.accountId) delete rec.accountId; if (!rec.startBill) delete rec.startBill;
     const isNew = draft.isNew; const has = (S.cards || []).some((c) => c.id === rec.id);
@@ -10839,10 +10905,10 @@ ${menuHTML()}</aside>`;
         <div><label>구매일${r.midStart ? " (선택)" : ""}</label><input id="iDate" type="date" value="${esc(r.date || "")}"></div></div>
       ${r.midStart ? `<div class="f two"><div><label>남은 원금</label><input id="iTotal" class="money" inputmode="numeric" value="${r.total ? r.total.toLocaleString("ko-KR") : ""}"><div class="amount-hint"></div></div>
           <div><label>남은 회차</label><select id="iMonths">${Array.from({ length: 59 }, (_, k) => k + 2).map((n) => `<option ${r.months === n ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
-        <div class="f"><label>다음 청구월</label><input id="iFirst" type="month" value="${esc(r.firstBill)}"></div>`
+        <div class="f"><label>다음 청구월</label><input id="iFirst" type="month" value="${esc(r.firstBill)}"><div id="iFirstN">${instFirstNote(card, r.firstBill)}</div></div>`
       : `<div class="f two"><div><label>전체 구매 금액</label><input id="iTotal" class="money" inputmode="numeric" value="${r.total ? r.total.toLocaleString("ko-KR") : ""}"><div class="amount-hint"></div></div>
           <div><label>개월 수</label><select id="iMonths">${Array.from({ length: 59 }, (_, k) => k + 2).map((n) => `<option ${r.months === n ? "selected" : ""}>${n}</option>`).join("")}</select></div></div>
-        <div class="f"><label>첫 청구월</label><input id="iFirst" type="month" value="${esc(r.firstBill)}"></div>`}
+        <div class="f"><label>첫 청구월</label><input id="iFirst" type="month" value="${esc(r.firstBill)}"><div id="iFirstN">${instFirstNote(card, r.firstBill)}</div></div>`}
       <details class="f"><summary>수수료·원 단위 규칙</summary>
         <div class="f two"><div><label>할부 수수료율 (연 %)</label><input id="iFee" inputmode="decimal" value="${r.feeRate != null ? r.feeRate : ""}" placeholder="모르면 비움 · 무이자면 0"></div>
         <div><label>나누고 남는 원</label><select id="iRound"><option value="last" ${r.roundRule !== "first" ? "selected" : ""}>마지막 회차에</option><option value="first" ${r.roundRule === "first" ? "selected" : ""}>첫 회차에</option></select></div></div></details>
@@ -12203,7 +12269,7 @@ ${menuHTML()}</aside>`;
   }
   function setChips(btn, key) { btn.parentElement.querySelectorAll(`[data-d="${key}"]`).forEach((x) => x.classList.toggle("on", x === btn)); }
   const num = (s) => { const x = String(s == null ? "" : s).replace(/[^\d]/g, ""); return x === "" ? null : parseInt(x, 10); };
-  function refreshWarn() { if (!draft || draft.kind !== "tx") return; readDraft(); const box = $("#warnBox"); if (!box) return;
+  function refreshWarn() { if (!draft || draft.kind !== "tx") return; readDraft(); const pn = $("#payNote"); if (pn) pn.innerHTML = payNoteHTML(draft); const box = $("#warnBox"); if (!box) return;
     const d = draft; const spouseOK = d.type === "이체" && (d.wallet === "A" || d.wallet === "B");
     box.innerHTML = OM.entryWarnings(S, { ...d, toSpouse: spouseOK && d.toSpouse }).map((w) => `<div class="status">⟦lightbulb⟧ ${esc(w)}</div>`).join(""); hydrate(box); }
   function refreshReview() { if (!draft || draft.kind !== "move") return; const r = readMove(); const rv = OM.moveReview(S, r); const box = $(".reviewbox"); if (!box) return;
@@ -12654,7 +12720,9 @@ ${menuHTML()}</aside>`;
   });
   document.addEventListener("change", (e) => {
     const t = e.target;
-    if (draft && draft.kind === "card" && ["cPay", "cCyc", "cLag"].includes(t.id)) { const p = $("#cPrev"); if (p) { p.innerHTML = cardSchedule(readCard()); hydrate(p); } return; }
+    if (draft && draft.kind === "card" && ["cPay", "cCyc", "cLag"].includes(t.id)) { const r = readCard(); const p = $("#cPrev"); if (p) { p.innerHTML = cardSchedule(r); hydrate(p); }
+      if (t.id !== "cLag") { const l = $("#cLag"), lb = $("#cLagL"); if (l) { l.innerHTML = lagOpts(r); if (l.kSync) l.kSync(); } if (lb) lb.textContent = lagLabel(r); } return; }   // 날짜 표시 바로 갱신
+    if (["iFirst", "iCard"].includes(t.id) && draft && draft.kind === "inst" && draft.isNew) { const n = $("#iFirstN"); if (n) { readInst(); n.innerHTML = instFirstNote(findCard(draft.rec.cardId), draft.rec.firstBill); } }
     if (t.id === "evT" && $("#err")) $("#err").textContent = "";
     if (t.id === "evR" && draft && draft.kind === "ev") { evRead(); return sheet(evSheet()); }
     if (t.id === "budM" && draft && draft.kind === "bud") { if (OM.validMonth(t.value)) { draft.month = t.value; if (t.value < budNow()) draft.mode = "only"; } sheet(budSheet()); return; }
@@ -12678,7 +12746,7 @@ ${menuHTML()}</aside>`;
     if (t.id === "rccy") { const f = $("#rfcy"); f.dataset.ccy = t.value; fmoneyFmt(f); readReg(); return sheet(regSheet(), { keep: true }); }
     if (t.id === "adjCcy") { const f = $("#adjFcy"); f.dataset.ccy = t.value; fmoneyFmt(f); return adjLive(); }
     if (t.id === "date" && $("input[data-fcy]")) { fxLive(t); readDraft(); sheet(txSheet(), { keep: true }); return; }
-    if (t.id === "assetSel" || t.id === "date") { refreshWarn(); return; }
+    if (t.id === "assetSel" || t.id === "date" || t.id === "instM") { refreshWarn(); return; }
     if (t.id === "histChecked") { S.giftCfg = { ...(S.giftCfg || {}), historyChecked: t.checked }; ui.keepScroll = true; return save(t.checked ? "확인 표시를 했어요" : "확인 표시를 풀었어요"); }
     if (draft && draft.kind === "move" && (t.dataset.use !== undefined || ["m_from", "m_amt", "m_date"].includes(t.id))) { refreshReview(); return; }
     if (t.dataset.photo) {
